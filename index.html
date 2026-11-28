@@ -776,8 +776,13 @@ function renderGemach() {
   return `<div class="sec-h"><div><h2>גמ״חים בישוב</h2><p>השאלה, הלוואה ועזרה הדדית</p></div>${can('admin') ? `<button class="btn pri" data-a="editGemach" data-id="">${I.plus}גמ״ח חדש</button>` : ''}</div>
   <div class="list">${S.gemachim.map(g => infoItem(g, 'g')).join('')}</div>`;
 }
+const MT = {men:'מקוואות גברים', women:'מקוואות נשים'};
+const mType = m => m.type || (m.id === 'women' ? 'women' : 'men');
 function renderMikvaot() {
-  return `<div class="sec-h"><div><h2>מקוואות</h2><p>שעות, מידע ואנשי קשר</p></div></div><div class="mgrid">${S.mikvaot.map(m => infoItem(m, 'mik')).join('')}</div>`;
+  const grp = t => { const list = S.mikvaot.filter(m => mType(m) === t);
+    return `<section style="margin-bottom:22px"><div class="sec-h" style="margin-bottom:10px"><h3 style="font-size:22px">${MT[t]}</h3>${can('admin') ? `<button class="btn sm" data-a="editMik" data-id="" data-t="${t}">${I.plus}הוספת מקווה</button>` : ''}</div>
+      <div class="mgrid">${list.map(m => infoItem(m, 'mik')).join('') || '<div class="empty card">עדיין לא הוזן מידע</div>'}</div></section>`; };
+  return `<div class="sec-h"><div><h2>מקוואות</h2><p>שעות, מידע ואנשי קשר</p></div></div>${grp('men')}${grp('women')}`;
 }
 
 /* ---------- יד שרה ---------- */
@@ -1109,7 +1114,9 @@ const A = {
     formModal(g ? 'עריכת גמ״ח' : 'גמ״ח חדש', [{k:'name', l:'שם הגמ״ח', r:1}, {k:'cat', l:'תחום'}, {k:'desc', l:'תיאור', t:'textarea'}, {k:'hours', l:'שעות פעילות'}, {k:'place', l:'מיקום'}, {k:'pay', l:'קישור לתשלום / תרומה', t:'url', h:'לדוגמה: קישור לביט, PayBox או לעמוד תרומות'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
       g || {}, o => { if (g) Object.assign(g, o); else S.gemachim.push({id:uid(), ...o}); return commit('saveKey', {key:'gemachim', value:S.gemachim}); }, g && (() => { S.gemachim = S.gemachim.filter(x => x !== g); return commit('saveKey', {key:'gemachim', value:S.gemachim}, 'נמחק'); })); },
   editMik: b => { const m = S.mikvaot.find(x => x.id === b.dataset.id);
-    formModal('עריכה – ' + m.name, [{k:'desc', l:'מידע', t:'textarea'}, {k:'hours', l:'שעות'}, {k:'place', l:'מיקום'}, {k:'pay', l:'קישור לתשלום', t:'url'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}], m, o => { Object.assign(m, o); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}); }); },
+    formModal(m ? 'עריכה – ' + m.name : 'מקווה חדש', [{k:'name', l:'שם המקווה', r:1}, {k:'type', l:'סוג', t:'select', o:[['men', 'גברים'], ['women', 'נשים']]}, {k:'desc', l:'מידע', t:'textarea'}, {k:'hours', l:'שעות'}, {k:'place', l:'מיקום'}, {k:'pay', l:'קישור לתשלום', t:'url'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
+      m ? {...m, type:mType(m)} : {type:b.dataset.t || 'men'}, o => { if (m) Object.assign(m, o); else S.mikvaot.push({id:uid(), ...o}); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}); },
+      m && (() => { S.mikvaot = S.mikvaot.filter(x => x !== m); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}, 'נמחק'); })); },
   editYad: () => formModal('פרטי סניף יד שרה', [{k:'s0', l:'תחילת משמרת בוקר', t:'time'}, {k:'s1', l:'תחילת משמרת אחר הצהריים', t:'time'}, {k:'s2', l:'תחילת שעות החירום', t:'time', h:'שעות החירום נמשכות עד תחילת משמרת הבוקר'}, {k:'place', l:'מיקום'}, {k:'hours', l:'שעות'}, {k:'items', l:'ציוד', t:'textarea'}, {k:'kon', l:'כוננים', t:'contacts'}],
       {...S.yad.info, kon:S.yad.kon, s0:S.yad.slots[0].from, s1:S.yad.slots[1].from, s2:S.yad.slots[2].from}, o => { const {kon, s0, s1, s2, ...info} = o; [s0, s1, s2].forEach((v, i) => { if (v) S.yad.slots[i].from = v; }); S.yad.info = info; S.yad.kon = kon.map((k, i) => ({id:(S.yad.kon.find(x => x.n === k.n) || {}).id || 'k' + uid(), ...k})); return commit('saveKey', {key:'yad', value:S.yad}); }),
   editPerson: b => { const p = S.people.find(x => x.id === b.dataset.id);
