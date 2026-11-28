@@ -210,6 +210,18 @@ function handle_(r) {
       f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       return {ok: true, id: f.getId(), size: f.getSize()};
     }
+    /* פתיחת קישור מקוצר (למשל מגוגל מפות) לקבלת הכתובת המלאה */
+    case 'resolveLink': {
+      if (!u) throw new Error('קוד לא מוכר');
+      let url = String(r.url || '');
+      if (!/^https:\/\/(maps\.app\.goo\.gl|goo\.gl|maps\.google\.|www\.google\.|waze\.com)/.test(url)) throw new Error('קישור לא נתמך');
+      for (let i = 0; i < 4; i++) {
+        const res = UrlFetchApp.fetch(url, {followRedirects: false, muteHttpExceptions: true});
+        const loc = res.getHeaders()['Location'] || res.getHeaders()['location'];
+        if (!loc) break; url = loc;
+      }
+      return {ok: true, url: url};
+    }
     default: throw new Error('פעולה לא מוכרת');
   }
   bump_();

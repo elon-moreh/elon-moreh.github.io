@@ -165,7 +165,8 @@ main{padding:18px 0 10px}
 .item h3{font-size:21px}
 .item p{margin:6px 0}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:15px;margin:8px 0}
-.kv dt{color:var(--mute)}.kv dd{margin:0}
+.kv dt{color:var(--mute)}.kv:empty{display:none}
+.navb{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.navb .btn svg{width:18px;height:18px}.kv dd{margin:0}
 .ct{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .ct .who b{display:block}
 .ct .ph{font-size:14px;color:var(--mute);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
@@ -771,10 +772,37 @@ function recCard(r) {
 }
 
 /* ---------- גמ"חים / מקוואות ---------- */
+/* מיקום: טקסט ו/או קישור מגוגל מפות או מוויז ← כפתורי ניווט */
+function navOf(place) {
+  const txt = String(place || '').trim(); if (!txt || txt === '—') return null;
+  const urls = txt.match(/https?:\/\/\S+/g) || [];
+  const label = txt.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+  let ll = null;
+  for (const u of urls) { let d = u; try { d = decodeURIComponent(u); } catch {}
+    const m = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(d) || /[?&](?:q|ll|query|destination|daddr|center)=(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(d) || /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(d);
+    if (m) { ll = m[1] + ',' + m[2]; break; } }
+  const gUrl = urls.find(u => /google\.|goo\.gl/.test(u)), wUrl = urls.find(u => /waze\.com/.test(u));
+  const q = encodeURIComponent((label || '') + (label ? ', אלון מורה' : ''));
+  const google = ll ? 'https://www.google.com/maps/dir/?api=1&destination=' + ll : gUrl || (label ? 'https://www.google.com/maps/search/?api=1&query=' + q : null);
+  const waze = ll ? 'https://waze.com/ul?ll=' + ll + '&navigate=yes' : wUrl || (label ? 'https://waze.com/ul?q=' + q + '&navigate=yes' : null);
+  return {label, google, waze};
+}
+/* קישור מקוצר מגוגל מפות ← פותחים אותו בשרת כדי לקבל את המיקום המדויק (בשביל וויז) */
+async function expandPlace(t) {
+  t = String(t || ''); const shorts = t.match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\S*/g) || [];
+  for (const u of shorts) { try { const j = await api('resolveLink', {url:u}); if (j.url) t = t.replace(u, j.url); } catch {} }
+  return t;
+}
+const I_WAZE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 15.5C3.6 14.6 3 13 3 11.5 3 7 7 3.5 12 3.5s9 3.5 9 8c0 4.4-4 7.5-8.5 7.5H9.5"/><circle cx="8" cy="19" r="1.6"/><circle cx="15.5" cy="19" r="1.6"/><circle cx="10" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M9.5 13.5c1.4 1.2 3.6 1.2 5 0" stroke-linecap="round"/></svg>';
+const I_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+function navHtml(place) {
+  const n = navOf(place); if (!n) return '';
+  return `${n.label ? `<dt>מיקום</dt><dd>${esc(n.label)}</dd>` : ''}</dl><div class="navb">${n.waze ? `<a class="btn sm" href="${esc(n.waze)}" target="_blank" rel="noopener">${I_WAZE}ניווט בוויז</a>` : ''}${n.google ? `<a class="btn sm" href="${esc(n.google)}" target="_blank" rel="noopener">${I_PIN}גוגל מפות</a>` : ''}</div><dl class="kv">`;
+}
 function infoItem(g, kind) {
   return `<article class="card item ${kind === 'mik' ? 'mik' : ''}"><header><div>${g.cat ? `<span class="chip">${esc(g.cat)}</span>` : ''}<h3>${kind === 'mik' ? I.drop : ''}${esc(g.name)}</h3></div>${can('admin') ? editBtn(kind === 'mik' ? 'editMik' : 'editGemach', g.id) : ''}</header>
     <p>${esc(g.desc)}</p>
-    <dl class="kv">${g.hours ? `<dt>שעות</dt><dd>${esc(g.hours)}</dd>` : ''}${g.place && g.place !== '—' ? `<dt>מיקום</dt><dd>${esc(g.place)}</dd>` : ''}</dl>
+    <dl class="kv">${g.hours ? `<dt>שעות</dt><dd>${esc(g.hours)}</dd>` : ''}${navHtml(g.place)}</dl>
     ${(g.contacts || []).map(c => contact(c.n, c.p)).join('')}
     ${g.pay ? `<div style="margin-top:10px"><a class="btn acc" href="${esc(g.pay)}" target="_blank" rel="noopener">${I.pay}${kind === 'mik' ? 'תשלום' : 'תשלום / תרומה'}</a></div>` : ''}</article>`;
 }
@@ -822,7 +850,7 @@ function renderYad() {
   <div class="card scroll" style="padding:4px 12px"><table class="shifts"><thead><tr><th>יום</th>${SLOTS.map(s => `<th>${s.n}<br><bdi dir="ltr" style="font-weight:400;white-space:nowrap">${s.h}</bdi></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
   ${role && role.type === 'konen' ? `<p class="note">מחובר/ת ככונן: ${esc(role.name)}. לחיצה על „השתבצות” תשבץ אותך במשמרת.</p>` : `<p class="note">כוננים משתבצים לאחר כניסה עם קוד אישי.</p>`}
   <p class="note">משמרת „חירום” (${esc(SLOTS[2].h)}): ליצירת קשר רק במקרים דחופים במיוחד.</p>
-  <div class="mgrid" style="margin-top:16px"><article class="card item"><h3>פרטי הסניף</h3><dl class="kv"><dt>מיקום</dt><dd>${esc(inf.place)}</dd><dt>שעות</dt><dd>${esc(inf.hours)}</dd><dt>ציוד</dt><dd>${esc(inf.items)}</dd></dl></article>
+  <div class="mgrid" style="margin-top:16px"><article class="card item"><h3>פרטי הסניף</h3><dl class="kv">${navHtml(inf.place)}<dt>שעות</dt><dd>${esc(inf.hours)}</dd><dt>ציוד</dt><dd>${esc(inf.items)}</dd></dl></article>
   <article class="card item"><h3>הכוננים</h3>${S.yad.kon.map(k => contact(k.n, k.p)).join('')}</article></div>`;
 }
 
@@ -1122,14 +1150,14 @@ const A = {
     formModal(l ? 'עריכת שיעור קבוע' : 'שיעור קבוע חדש', [{k:'title', l:'שם השיעור', r:1}, {k:'rabbi', l:'מעביר השיעור', r:1}, {k:'time', l:'שעה', t:'time', r:1}, {k:'days', l:'ימים', t:'days'}, {k:'place', l:'מקום'}, {k:'cat', l:'קטגוריה'}],
       l || {days:[st.sel.getDay()], time:'20:30'}, o => commit('saveLesson', {item:{...(l || {id:uid()}), ...o}}), l && (() => commit('delLesson', {id:l.id}, 'נמחק'))); },
   editGemach: b => { const g = S.gemachim.find(x => x.id === b.dataset.id);
-    formModal(g ? 'עריכת גמ״ח' : 'גמ״ח חדש', [{k:'name', l:'שם הגמ״ח', r:1}, {k:'cat', l:'תחום'}, {k:'desc', l:'תיאור', t:'textarea'}, {k:'hours', l:'שעות פעילות'}, {k:'place', l:'מיקום'}, {k:'pay', l:'קישור לתשלום / תרומה', t:'url', h:'לדוגמה: קישור לביט, PayBox או לעמוד תרומות'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
-      g || {}, o => { if (g) Object.assign(g, o); else S.gemachim.push({id:uid(), ...o}); return commit('saveKey', {key:'gemachim', value:S.gemachim}); }, g && (() => { S.gemachim = S.gemachim.filter(x => x !== g); return commit('saveKey', {key:'gemachim', value:S.gemachim}, 'נמחק'); })); },
+    formModal(g ? 'עריכת גמ״ח' : 'גמ״ח חדש', [{k:'name', l:'שם הגמ״ח', r:1}, {k:'cat', l:'תחום'}, {k:'desc', l:'תיאור', t:'textarea'}, {k:'hours', l:'שעות פעילות'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'pay', l:'קישור לתשלום / תרומה', t:'url', h:'לדוגמה: קישור לביט, PayBox או לעמוד תרומות'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
+      g || {}, async o => { o.place = await expandPlace(o.place); if (g) Object.assign(g, o); else S.gemachim.push({id:uid(), ...o}); return commit('saveKey', {key:'gemachim', value:S.gemachim}); }, g && (() => { S.gemachim = S.gemachim.filter(x => x !== g); return commit('saveKey', {key:'gemachim', value:S.gemachim}, 'נמחק'); })); },
   editMik: b => { const m = S.mikvaot.find(x => x.id === b.dataset.id);
-    formModal(m ? 'עריכה – ' + m.name : 'מקווה חדש', [{k:'name', l:'שם המקווה', r:1}, {k:'type', l:'סוג', t:'select', o:[['men', 'גברים'], ['women', 'נשים']]}, {k:'desc', l:'מידע', t:'textarea'}, {k:'hours', l:'שעות'}, {k:'place', l:'מיקום'}, {k:'pay', l:'קישור לתשלום', t:'url'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
-      m ? {...m, type:mType(m)} : {type:b.dataset.t || 'men'}, o => { if (m) Object.assign(m, o); else S.mikvaot.push({id:uid(), ...o}); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}); },
+    formModal(m ? 'עריכה – ' + m.name : 'מקווה חדש', [{k:'name', l:'שם המקווה', r:1}, {k:'type', l:'סוג', t:'select', o:[['men', 'גברים'], ['women', 'נשים']]}, {k:'desc', l:'מידע', t:'textarea'}, {k:'hours', l:'שעות'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'pay', l:'קישור לתשלום', t:'url'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
+      m ? {...m, type:mType(m)} : {type:b.dataset.t || 'men'}, async o => { o.place = await expandPlace(o.place); if (m) Object.assign(m, o); else S.mikvaot.push({id:uid(), ...o}); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}); },
       m && (() => { S.mikvaot = S.mikvaot.filter(x => x !== m); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}, 'נמחק'); })); },
-  editYad: () => formModal('פרטי סניף יד שרה', [{k:'s0', l:'תחילת משמרת בוקר', t:'time'}, {k:'s1', l:'תחילת משמרת אחר הצהריים', t:'time'}, {k:'s2', l:'תחילת שעות החירום', t:'time', h:'שעות החירום נמשכות עד תחילת משמרת הבוקר'}, {k:'place', l:'מיקום'}, {k:'hours', l:'שעות'}, {k:'items', l:'ציוד', t:'textarea'}, {k:'kon', l:'כוננים', t:'contacts'}],
-      {...S.yad.info, kon:S.yad.kon, s0:S.yad.slots[0].from, s1:S.yad.slots[1].from, s2:S.yad.slots[2].from}, o => { const {kon, s0, s1, s2, ...info} = o; [s0, s1, s2].forEach((v, i) => { if (v) S.yad.slots[i].from = v; }); S.yad.info = info; S.yad.kon = kon.map((k, i) => ({id:(S.yad.kon.find(x => x.n === k.n) || {}).id || 'k' + uid(), ...k})); return commit('saveKey', {key:'yad', value:S.yad}); }),
+  editYad: () => formModal('פרטי סניף יד שרה', [{k:'s0', l:'תחילת משמרת בוקר', t:'time'}, {k:'s1', l:'תחילת משמרת אחר הצהריים', t:'time'}, {k:'s2', l:'תחילת שעות החירום', t:'time', h:'שעות החירום נמשכות עד תחילת משמרת הבוקר'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'hours', l:'שעות'}, {k:'items', l:'ציוד', t:'textarea'}, {k:'kon', l:'כוננים', t:'contacts'}],
+      {...S.yad.info, kon:S.yad.kon, s0:S.yad.slots[0].from, s1:S.yad.slots[1].from, s2:S.yad.slots[2].from}, async o => { o.place = await expandPlace(o.place); const {kon, s0, s1, s2, ...info} = o; [s0, s1, s2].forEach((v, i) => { if (v) S.yad.slots[i].from = v; }); S.yad.info = info; S.yad.kon = kon.map((k, i) => ({id:(S.yad.kon.find(x => x.n === k.n) || {}).id || 'k' + uid(), ...k})); return commit('saveKey', {key:'yad', value:S.yad}); }),
   editPerson: b => { const p = S.people.find(x => x.id === b.dataset.id);
     formModal(p ? 'עריכת רשומה' : 'רשומה חדשה באלפון', [{k:'n', l:'שם (משפחה ושם פרטי)', r:1}, {k:'p', l:'טלפון', t:'tel', r:1}, {k:'a', l:'כתובת / שכונה'}], p || {}, o => { if (p) Object.assign(p, o); else S.people.push({id:uid(), ...o}); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}); }, p && (() => { S.people = S.people.filter(x => x !== p); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}, 'נמחק'); })); },
   editEmerg: () => formModal('טלפונים חשובים', [{k:'list', l:'טלפונים', t:'contacts'}], {list:S.emergency}, o => commit('saveKey', {key:'emergency', value:o.list}))
