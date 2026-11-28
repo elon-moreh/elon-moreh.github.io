@@ -779,7 +779,7 @@ function navOf(place) {
   const label = txt.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
   let ll = null;
   for (const u of urls) { let d = u; try { d = decodeURIComponent(u); } catch {}
-    const m = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(d) || /[?&](?:q|ll|query|destination|daddr|center)=(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(d) || /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(d);
+    const m = /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(d) || /[?&](?:q|ll|query|destination|daddr)=(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(d) || /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(d);
     if (m) { ll = m[1] + ',' + m[2]; break; } }
   const gUrl = urls.find(u => /google\.|goo\.gl/.test(u)), wUrl = urls.find(u => /waze\.com/.test(u));
   const q = encodeURIComponent((label || '') + (label ? ', אלון מורה' : ''));
