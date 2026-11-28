@@ -130,6 +130,7 @@ main{padding:18px 0 10px}
 .zgrid div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
 .zgrid div.hi{color:var(--acc);font-weight:700}
 .zgrid b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(min-width:421px){.zgrid{column-gap:0}.zgrid div{padding-inline:12px}.zgrid div:nth-child(odd){border-inline-end:1px solid var(--line)}}
 @media(max-width:420px){.zgrid{grid-template-columns:minmax(0,1fr)}}
 .lesson{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-top:1px dashed var(--line)}
 .lesson:first-child{border-top:0}
@@ -268,7 +269,7 @@ main{padding:18px 0 10px}
 .next .v .w{font-size:14px;color:var(--mute)}
 .next .v .tm{font-size:clamp(40px,10vw,52px);font-weight:800;color:var(--brand);line-height:1;font-variant-numeric:tabular-nums}
 .zm4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-.zm4 div{text-align:center;font-size:12px;color:var(--mute)}
+.zm4 div{text-align:center;font-size:12px;color:var(--mute);padding:2px 0}.zm4 div+div{border-inline-start:1px solid var(--line)}
 .zm4 b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
 .zm4 .hi b{color:var(--acc)}
 .wk{display:flex;gap:6px;margin-top:2px}
