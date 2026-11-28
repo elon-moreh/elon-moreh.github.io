@@ -482,6 +482,10 @@ function parFor(d) {
   try { const sh = addDays(d, 6 - d.getDay()), hd = new H.HDate(sh), lk = H.getSedra(hd.getFullYear(), true).lookup(hd); if (lk.chag) return ''; const i = H.parshiot.indexOf(lk.parsha[0]); return i >= 0 ? PARASHOT[i] : ''; } catch { return ''; }
 }
 const shulName = id => (S.shuls.find(x => x.id === id) || {}).name || '';
+const placeOf = r => shulName(r.shul) || r.place || '';
+const allCats = () => [...new Set([...S.cats.map(c => c.n), ...S.recs.map(r => r.cat).filter(Boolean)])];
+const allSubs = c => [...new Set([...(catOf(c).subs || []), ...S.recs.filter(r => r.cat === c).map(r => r.sub).filter(Boolean)])];
+const allPlaces = () => [...new Set(S.recs.filter(r => !r.shul && r.place).map(r => r.place))];
 const PT = {shacharit:'שחרית', mincha:'מנחה', arvit:'ערבית'};
 const toMin = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 /* ---------- נתונים: שרת + שמירה במכשיר ---------- */
@@ -735,9 +739,9 @@ function renderMidrash() {
   const usedPar = new Set(S.recs.map(r => r.par).filter(Boolean));
   const q = st.q.trim();
   const cc = catOf(st.cat), usedSub = new Set(S.recs.filter(r => r.cat === st.cat).map(r => r.sub).filter(Boolean));
-  let list = S.recs.filter(r => (!st.cat || r.cat === st.cat) && (!st.sub || r.sub === st.sub) && (!st.rabbi || r.rabbi === st.rabbi) && (!st.par || r.par === st.par) && (!st.mshul || r.shul === st.mshul) &&
+  let list = S.recs.filter(r => (!st.cat || r.cat === st.cat) && (!st.sub || r.sub === st.sub) && (!st.rabbi || r.rabbi === st.rabbi) && (!st.par || r.par === st.par) && (!st.mshul || r.shul === st.mshul || 'p:' + r.place === st.mshul) &&
     (!st.media || (st.media === 'v' ? r.v : st.media === 'a' ? !r.v : r.s)) &&
-    (!q || [r.title, r.rabbi, r.cat, r.sub, r.par, shulName(r.shul), hDate(fromKey(r.date))].join(' ').includes(q)));
+    (!q || [r.title, r.rabbi, r.cat, r.sub, r.par, placeOf(r), hDate(fromKey(r.date))].join(' ').includes(q)));
   list.sort((a, b) => st.sort === 'new' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
   const opt = (arr, cur) => arr.map(x => `<option ${cur === x ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const any = st.cat || st.rabbi || st.par || st.mshul || st.media || q;
@@ -750,7 +754,7 @@ function renderMidrash() {
       ${st.cat && (cc.subs || []).length ? `<select id="fsub" aria-label="${esc(cc.lbl || 'תת-נושא')}"><option value="">כל ה${cc.lbl === 'מסכת' ? 'מסכתות' : cc.lbl === 'ספר' ? 'ספרים' : 'נושאים'}</option>${cc.subs.map(x => `<option ${st.sub === x ? 'selected' : ''} ${usedSub.has(x) ? '' : 'disabled'}>${esc(x)}</option>`).join('')}</select>` : ''}
       <select id="fpar" aria-label="פרשה או חג"><option value="">כל הפרשות והחגים</option><optgroup label="פרשות">${opt(PARASHOT.filter(x => usedPar.has(x)), st.par)}</optgroup><optgroup label="חגים ומועדים">${opt(HAGIM.filter(x => usedPar.has(x)), st.par)}</optgroup></select>
       <select id="frabbi" aria-label="מעביר השיעור"><option value="">כל הרבנים</option>${opt(rabbis, st.rabbi)}</select>
-      <select id="fmshul" aria-label="בית כנסת"><option value="">כל בתי הכנסת</option>${S.shuls.map(x => `<option value="${x.id}" ${st.mshul === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <select id="fmshul" aria-label="מקום"><option value="">כל המקומות</option>${S.shuls.map(x => `<option value="${x.id}" ${st.mshul === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}${allPlaces().map(x => `<option value="p:${esc(x)}" ${st.mshul === 'p:' + x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
       <select id="fmedia" aria-label="סוג"><option value="">וידאו ושמע</option><option value="v" ${st.media === 'v' ? 'selected' : ''}>עם וידאו</option><option value="a" ${st.media === 'a' ? 'selected' : ''}>שמע בלבד</option><option value="s" ${st.media === 's' ? 'selected' : ''}>עם דף מקורות</option></select>
       <select id="fsort" aria-label="מיון"><option value="new">החדשים קודם</option><option value="old" ${st.sort === 'old' ? 'selected' : ''}>הישנים קודם</option></select>
       ${any ? '<button class="btn sm ghost" data-a="mclear">ניקוי</button>' : ''}
@@ -762,7 +766,7 @@ function recCard(r) {
   const d = fromKey(r.date);
   return `<button class="card rec" data-a="openRec" data-id="${r.id}"><span class="chip">${catLine(r)}</span><h3>${esc(r.title)}</h3>
     <div class="m">${esc(r.rabbi)} · ${esc(hDate(d))} <span class="note">(${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()})</span></div>
-    ${r.par || r.shul ? `<div class="m">${r.par ? (HAGIM.includes(r.par) ? esc(r.par) : 'פרשת ' + esc(r.par)) : ''}${r.par && r.shul ? ' · ' : ''}${esc(shulName(r.shul))}</div>` : ''}
+    ${r.par || placeOf(r) ? `<div class="m">${r.par ? (HAGIM.includes(r.par) ? esc(r.par) : 'פרשת ' + esc(r.par)) : ''}${r.par && placeOf(r) ? ' · ' : ''}${esc(placeOf(r))}</div>` : ''}
     <div class="f">${r.v ? `<span class="chip">${I.vid}וידאו</span>` : ''}${r.a ? `<span class="chip">${I.head}שמע</span>` : ''}${r.s ? `<span class="chip acc">${I.doc}מקורות</span>` : ''}<span class="note">${esc(r.dur || '')}</span></div></button>`;
 }
 
@@ -939,17 +943,19 @@ async function convert(file, mode, onP) {
 function uploadModal(lessonId, k) {
   const l = S.lessons.find(x => x.id === lessonId);
   const rabbis = [...new Set([...S.lessons.map(x => x.rabbi), ...S.recs.map(x => x.rabbi)])];
-  const cats = S.cats.map(c => c.n);
+  const cats = allCats();
   const shulOf = l ? (S.shuls.find(x => x.name === l.place) || {}).id || '' : '';
   const d0 = k || key(today());
   modal(l ? 'העלאת הקלטה: ' + l.title : 'העלאת שיעור לבית המדרש', `<form class="form" id="uf">
     <label>שם השיעור<input name="title" required value="${esc(l ? l.title : '')}"></label>
     <div class="row"><label>מעביר השיעור<input name="rabbi" list="rl" required value="${esc(l ? l.rabbi : '')}"><datalist id="rl">${rabbis.map(r => `<option value="${esc(r)}">`).join('')}</datalist></label>
-    <label>קטגוריה<select name="cat" required>${cats.map(c => `<option ${l && l.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
-    <label id="subw" hidden><span id="subl">ספר</span><select name="sub"></select></label>
+    <label>קטגוריה<select name="cat" required>${cats.map(c => `<option ${l && l.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ קטגוריה חדשה…</option></select></label></div>
+    <label id="ncw" hidden>שם הקטגוריה החדשה<input name="newcat" placeholder="למשל: מוסר"></label>
+    <label><span id="subl">נושא משנה (לא חובה)</span><input name="sub" list="subl2" placeholder="בחירה מהרשימה או הקלדה חופשית"><datalist id="subl2"></datalist></label>
     <div class="row"><label>תאריך השיעור<input name="date" type="date" required value="${esc(d0)}"><span class="hint">אפשר גם תאריך מהעבר</span></label>
     <label>פרשה / חג<select name="par"><option value="">—</option><optgroup label="פרשות">${PARASHOT.map(x => `<option>${x}</option>`).join('')}</optgroup><optgroup label="חגים ומועדים">${HAGIM.map(x => `<option>${x}</option>`).join('')}</optgroup></select><span class="hint">נבחר אוטומטית לפי התאריך – אפשר לשנות</span></label></div>
-    <label>בית כנסת<select name="shul"><option value="">—</option>${S.shuls.map(x => `<option value="${x.id}" ${shulOf === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+    <label>מקום השיעור<select name="shul"><option value="">—</option><optgroup label="בתי כנסת">${S.shuls.map(x => `<option value="${x.id}" ${shulOf === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>${allPlaces().length ? `<optgroup label="מקומות נוספים">${allPlaces().map(x => `<option value="p:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>` : ''}<option value="__new">+ מקום חדש…</option></select></label>
+    <label id="npw" hidden>שם המקום<input name="newplace" placeholder="למשל: אולם הישוב, בית משפחת כהן"></label>
     <div class="drop"><b>${I.vid} קובץ וידאו או שמע</b><input type="file" name="media" accept="video/*,audio/*"><span class="hint" id="msz">הווידאו יוקטן ויופק ממנו קובץ שמע – כאן במכשיר, בלי שירות חיצוני</span></div>
     <div class="drop"><b>${I.doc} דף מקורות (לא חובה)</b><input type="file" name="src" accept="application/pdf,image/*"></div>
     <div id="pg" hidden><div class="prog"><i></i></div><ul class="steps"></ul><p class="hint" id="pgn"></p></div>
@@ -957,8 +963,10 @@ function uploadModal(lessonId, k) {
     const f = el.querySelector('#uf');
     const setPar = () => { const v = parFor(fromKey(f.date.value)); if (v) f.par.value = v; };
     setPar(); f.date.addEventListener('change', setPar);
-    const setSub = () => { const c = catOf(f.cat.value), w = el.querySelector('#subw'); w.hidden = !(c.subs || []).length; el.querySelector('#subl').textContent = c.lbl || 'תת-נושא';
-      f.sub.innerHTML = '<option value="">—</option>' + (c.subs || []).map(x => `<option>${esc(x)}</option>`).join(''); };
+    const setSub = () => { const isNew = f.cat.value === '__new'; el.querySelector('#ncw').hidden = !isNew; f.newcat.required = isNew;
+      const c = catOf(isNew ? '' : f.cat.value); el.querySelector('#subl').textContent = (c.lbl || 'נושא משנה') + ' (לא חובה)';
+      el.querySelector('#subl2').innerHTML = (isNew ? [] : allSubs(f.cat.value)).map(x => `<option value="${esc(x)}">`).join(''); f.sub.value = ''; };
+    f.shul.addEventListener('change', () => { const n = f.shul.value === '__new'; el.querySelector('#npw').hidden = !n; f.newplace.required = n; });
     setSub(); f.cat.addEventListener('change', setSub);
     f.media.addEventListener('change', () => { const x = f.media.files[0]; if (x) el.querySelector('#msz').textContent = x.name + ' · ' + fsize(x.size); });
     f.addEventListener('submit', async e => {
@@ -998,9 +1006,10 @@ function uploadModal(lessonId, k) {
         if (src) { show(i, 0); sid = await up(src, base + ' – מקורות.' + (src.name.split('.').pop() || 'pdf'), src.type || 'application/pdf'); i++; }
         show(i);
         const dsec = (vb && vb.dur) || (ab && ab.dur) || 0;
-        const r = {id:uid(), title:fd.get('title'), rabbi:fd.get('rabbi'), cat:fd.get('cat'), sub:fd.get('sub') || '', par:fd.get('par'), shul:fd.get('shul'), date:fd.get('date'), lessonId:lessonId || null,
+        const r = {id:uid(), title:fd.get('title'), rabbi:fd.get('rabbi'), cat:fd.get('cat') === '__new' ? String(fd.get('newcat')).trim() : fd.get('cat'), sub:String(fd.get('sub') || '').trim(), par:fd.get('par'), shul:/^(__new|p:)/.test(fd.get('shul')) ? '' : fd.get('shul'), place:fd.get('shul') === '__new' ? String(fd.get('newplace')).trim() : String(fd.get('shul') || '').startsWith('p:') ? fd.get('shul').slice(2) : '', date:fd.get('date'), lessonId:lessonId || null,
           v:vid ? 1 : 0, a:(aud || vid) ? 1 : 0, s:sid ? 1 : 0, vid, aud, src:sid, dur:dsec ? Math.round(dsec / 60) + ' דק׳' : ''};
         await api('saveRec', {item:r});
+        if (can('admin') && r.cat && !S.cats.some(c => c.n === r.cat)) { S.cats.push({n:r.cat, subs:[]}); await api('saveKey', {key:'settings', value:settingsObj()}).catch(() => {}); }
         closeModal(); toast(fell ? 'המכשיר לא תומך בהמרה – הקובץ עלה בגודל המקורי' : 'השיעור עלה לבית המדרש'); await sync(true);
       } catch (err) {
         pgn.textContent = 'שגיאה: ' + err.message; el.querySelector('#ugo').disabled = false; toast(err.message);
