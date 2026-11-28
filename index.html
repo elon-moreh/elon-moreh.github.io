@@ -273,6 +273,13 @@ main{padding:18px 0 10px}
 .wk button.sh b{color:var(--acc)}
 .wk button.on{background:var(--brand);color:light-dark(#d9f1f6,#0b1430)}.wk button.on b{color:light-dark(#fff,#0b1430)}
 .wk button.td:not(.on){box-shadow:inset 0 0 0 2px var(--brand)}
+.wnav{display:flex;align-items:center;gap:8px}
+.wnav .wl{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.wnav .wl b{font-size:15px}
+.wbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pick{position:relative;overflow:hidden;cursor:pointer}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.zmore{display:block;width:100%;margin-top:10px;border:0;background:var(--tint);color:var(--brand);font-weight:700;border-radius:10px;min-height:40px}
 .evs{display:flex;gap:6px;flex-wrap:wrap}
 .blk h4{font-size:16px;font-weight:800;display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px}
 .blk h4 a{font-size:14px;font-weight:700;text-decoration:none}
@@ -556,12 +563,19 @@ function renderToday() {
     : type === 'shabbat'
     ? [['הנץ', z.netz, 1], ['סוף ק״ש', z.shma, 0], ['שקיעה', z.shkia, 0], ['צאת השבת', z.tzeit, 1, 1]]
     : [['הנץ', z.netz, 1], ['סוף ק״ש', z.shma, 0], ['שקיעה', z.shkia, 0], ['צאה״כ', z.tzeit, 1]];
-  const zm = zz ? `<div class="zm4">${zz.map(([n, v, up, hi]) => `<div class="${hi ? 'hi' : ''}"><b>${hm(v, up)}</b>${n}</div>`).join('')}</div>` : '';
+  let zfull = '';
+  if (z && st.zfull) { const rows = Object.keys(ZM).map(x => `<div class="${['netz', 'shma', 'shkia'].includes(x) ? 'hi' : ''}"><span>${ZM[x][0]}</span><b>${hm(z[x], ZM[x][2])}</b></div>`); if (type === 'erev') rows.splice(11, 0, `<div class="hi"><span>הדלקת נרות</span><b>${hm(z.candle)}</b></div>`); zfull = `<div class="zgrid" style="margin-top:10px">${rows.join('')}</div><p class="note" style="margin:6px 0 0">הדלקת נרות ${S.candle} דק׳ לפני השקיעה. צאת הכוכבים ושבת – 8.5° מתחת לאופק.</p>`; }
+  const zm = zz ? `<div class="zm4">${zz.map(([n, v, up, hi]) => `<div class="${hi ? 'hi' : ''}"><b>${hm(v, up)}</b>${n}</div>`).join('')}</div>${zfull}<button class="zmore" data-a="zfull" aria-expanded="${!!st.zfull}">${st.zfull ? 'פחות זמנים ▴' : 'כל זמני היום ▾'}</button>` : '';
   const card = isT && next
     ? `<div class="k">המניין הבא · ${esc(inTxt(next))}</div><div class="v"><div><b>${esc(next.n)}</b><span class="w">${esc(next.shul.name)}</span></div><div class="tm">${esc(next.tm)}</div></div>`
     : `<div class="k">${isT ? 'היום' : 'יום ' + DOW[d.getDay()]}</div><div class="v"><div><b>${esc(DT[type])}</b><span class="w">${esc(hDate(d))}</span></div></div>`;
   const ws = addDays(d, -d.getDay());
-  const week = `<div class="wk" role="group" aria-label="ימי השבוע">${Array.from({length:7}, (_, i) => { const g = addDays(ws, i); return `<button data-a="tday" data-k="${key(g)}" class="${key(g) === key(d) ? 'on' : ''} ${key(g) === key(t) ? 'td' : ''} ${i === 6 ? 'sh' : ''}" aria-label="${esc(hDate(g))}">${DOWS[i]}<b>${hDay(g)}</b></button>`; }).join('')}</div>`;
+  const shw = addDays(ws, 6), pw = events(shw).find(e => e.parsha);
+  const wlabel = pw ? 'שבוע ' + pw.t : esc(hDate(ws).split(' ').slice(0, 2).join(' ')) + ' – ' + esc(hDate(shw).split(' ').slice(0, 2).join(' '));
+  const wnav = `<div class="wnav"><button class="iconbtn" data-a="wk" data-d="-7" aria-label="השבוע הקודם">${I.prev}</button>
+    <div class="wl"><b>${esc(wlabel)}</b><span class="wbtns"><label class="btn sm pick">${I.cal}בחירת תאריך<input type="date" id="tdate" value="${key(d)}" aria-label="בחירת תאריך"></label>${isT ? '' : '<button class="btn sm" data-a="tday" data-k="' + key(t) + '">היום</button>'}</span></div>
+    <button class="iconbtn" data-a="wk" data-d="7" aria-label="השבוע הבא">${I.next}</button></div>`;
+  const week = wnav + `<div class="wk" role="group" aria-label="ימי השבוע">${Array.from({length:7}, (_, i) => { const g = addDays(ws, i); return `<button data-a="tday" data-k="${key(g)}" class="${key(g) === key(d) ? 'on' : ''} ${key(g) === key(t) ? 'td' : ''} ${i === 6 ? 'sh' : ''}" aria-label="${esc(hDate(g))}">${DOWS[i]}<b>${hDay(g)}</b></button>`; }).join('')}</div>`;
   const ev = events(d);
   const evs = ev.length ? `<div class="evs">${ev.map(e => `<span class="chip ${e.parsha || (H && e.f & H.flags.CHAG) ? 'acc' : ''}">${esc(e.t)}</span>`).join('')}</div>` : '';
   const ann = S.ann.filter(Boolean);
@@ -1055,6 +1069,8 @@ function editUser(id) {
 const A = {
   pick: b => { st.sel = fromKey(b.dataset.k); render(); const dc = document.querySelector('.daycol'); if (dc && innerWidth < 900) dc.scrollIntoView({behavior:'smooth', block:'start'}); },
   tday: b => { st.sel = fromKey(b.dataset.k); render(); },
+  wk: b => { st.sel = addDays(st.sel, +b.dataset.d); render(); },
+  zfull: () => { st.zfull = !st.zfull; render(); },
   nav: b => { const d = +b.dataset.d;
     if (st.cal === 'week' || !H) st.sel = addDays(st.sel, 7 * d);
     else { const h = new H.HDate(st.sel), first = new H.HDate(1, h.getMonth(), h.getFullYear()); const x = d > 0 ? new H.HDate(first.abs() + first.daysInMonth()) : new H.HDate(first.abs() - 1); st.sel = new H.HDate(1, x.getMonth(), x.getFullYear()).greg(); }
@@ -1102,6 +1118,7 @@ document.addEventListener('input', e => {
   st[id] = e.target.value; const pos = e.target.selectionStart; render(); const el = document.getElementById(id); el.focus(); try { el.setSelectionRange(pos, pos); } catch {}
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'tdate') { if (e.target.value) { st.sel = fromKey(e.target.value); render(); } return; }
   if (e.target.id === 'pdate') { if (e.target.value) { st.sel = fromKey(e.target.value); render(); } return; }
   const m = {fsub:'sub', fpar:'par', fmshul:'mshul', frabbi:'rabbi', fmedia:'media', fsort:'sort', ptype:'ptype', pshul:'pshul', pfrom:'pfrom', pto:'pto'}[e.target.id]; if (m) { st[m] = e.target.value; render(); } });
 async function loadPeople(code) {
@@ -1112,6 +1129,7 @@ async function loadPeople(code) {
 document.addEventListener('submit', async e => { if (e.target.id !== 'alf') return; e.preventDefault();
   const btn = e.target.querySelector('.btn'); btn.disabled = true;
   if (!(await loadPeople(e.target.c.value.trim()))) { btn.disabled = false; toast('הקוד שגוי או שאין חיבור'); } });
+document.addEventListener('click', e => { const pk = e.target.closest('.pick'); if (pk) { const inp = pk.querySelector('input'); try { inp.showPicker && inp.showPicker(); } catch {} } }, true);
 document.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (a) { st.pmode = a.dataset.go; st.dtab = 'tfilot'; } }, true);
 setInterval(() => { if (st.view === 'today' && !document.querySelector('.ov') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 60000);
 setInterval(() => sync(), 5 * 60000);
