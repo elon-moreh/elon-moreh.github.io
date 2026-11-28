@@ -1,5 +1,5 @@
 /* אלון מורה – שמירת האפליקציה לשימוש בלי אינטרנט ועדכון אוטומטי */
-const CACHE = 'alon-moreh-v1';
+const CACHE = 'alon-moreh-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdn.jsdelivr.net/npm/@hebcal/core@5.8.0/dist/bundle.min.js'];
 

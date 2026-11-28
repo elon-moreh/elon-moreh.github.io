@@ -27,6 +27,10 @@
 --fh:Heebo,system-ui,sans-serif;--fb:Heebo,system-ui,sans-serif;--hw:800;--hdr:linear-gradient(160deg,#0b5e75,#1593ad 60%,#3fb4c6)}
 :root{--bg:light-dark(#f1f5f7,#0b1217);--card:light-dark(#fff,#121c24);--ink:light-dark(#0f2230,#e4eef4);--mute:light-dark(#587080,#90a6b5);--line:light-dark(#dfe8ee,#21303b);
 --brand:light-dark(#0b6f89,#5cc9e2);--tint:light-dark(#e2f2f6,#0f2a33);--acc:light-dark(#d9502b,#ff8a65);--acct:light-dark(#fdece6,#3a2018)}
+*{box-sizing:border-box;min-width:0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb);overflow-x:clip;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:var(--fh);font-weight:var(--hw);margin:0;line-height:1.1;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
