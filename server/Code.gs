@@ -1,0 +1,281 @@
+/**
+ * אלון מורה – לוח הישוב
+ * שרת הנתונים: גיליון גוגל + תיקייה בדרייב
+ *
+ * הוראות קצרות:
+ * 1. בשורה ADMIN_CODE למטה, מחליפים את 0000 בקוד אישי למנהל (מספרים בלבד, לפחות 6 ספרות).
+ * 2. שומרים (Ctrl+S), בוחרים בפונקציה setup בתפריט העליון ולוחצים "הפעלה" (Run). מאשרים את ההרשאות.
+ * 3. פריסה (Deploy) ← פריסה חדשה ← אפליקציית אינטרנט:
+ *    "הפעלה בתור": אני.  "למי יש גישה": כל אחד.
+ * 4. מעתיקים את כתובת אפליקציית האינטרנט ושולחים אותה.
+ */
+
+const ADMIN_NAME = 'מנהל האתר';
+const ADMIN_CODE = '0000';   // ← להחליף בקוד אישי לפני שמפעילים את setup
+const ALPHON_CODE = '156';
+
+/* ---------------- מפתחות הנתונים ---------------- */
+const PUBLIC_KEYS = ['settings', 'shuls', 'rtTable', 'lessons', 'gemachim', 'yad', 'emergency', 'mikvaot'];
+const PRIVATE_KEYS = ['people', 'users', 'secret'];
+
+/* ---------------- הקמה ראשונית ---------------- */
+function setup() {
+  if (!ADMIN_CODE || ADMIN_CODE === '0000') throw new Error('יש להחליף את ADMIN_CODE בקוד אישי לפני ההפעלה');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('data');
+  if (!sh) { sh = ss.insertSheet('data'); sh.getRange(1, 1, 1, 3).setValues([['מפתח', 'נתונים (JSON)', 'עודכן']]); sh.setFrozenRows(1); }
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('FOLDER_ID')) {
+    const f = DriveApp.createFolder('אלון מורה – שיעורים');
+    props.setProperty('FOLDER_ID', f.getId());
+  }
+  const seed = seedData_();
+  for (const k of Object.keys(seed)) if (read_(k) === null) write_(k, seed[k]);
+  recSheet_();
+  bump_();
+  Logger.log('ההקמה הושלמה. תיקיית השיעורים: ' + DriveApp.getFolderById(props.getProperty('FOLDER_ID')).getUrl());
+}
+
+/* ---------------- קריאה וכתיבה בגיליון ---------------- */
+function sheet_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName('data'); }
+function rowOf_(k) {
+  const sh = sheet_(), last = sh.getLastRow();
+  if (last < 2) return -1;
+  const keys = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < keys.length; i++) if (keys[i][0] === k) return i + 2;
+  return -1;
+}
+function read_(k) {
+  const r = rowOf_(k); if (r < 0) return null;
+  const v = sheet_().getRange(r, 2).getValue();
+  try { return JSON.parse(v); } catch (e) { return null; }
+}
+function write_(k, val) {
+  const sh = sheet_(), json = JSON.stringify(val);
+  if (json.length > 49000) throw new Error('הנתונים גדולים מדי לתא אחד: ' + k);
+  let r = rowOf_(k);
+  if (r < 0) { r = sh.getLastRow() + 1; sh.getRange(r, 1).setValue(k); }
+  sh.getRange(r, 2, 1, 2).setValues([[json, new Date()]]);
+}
+/* שיעורים מוקלטים – שורה לכל שיעור בגיליון recs, כדי שלא תהיה מגבלת גודל */
+function recSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('recs');
+  if (!sh) { sh = ss.insertSheet('recs'); sh.getRange(1, 1, 1, 2).setValues([['מזהה', 'נתונים (JSON)']]); sh.setFrozenRows(1); }
+  return sh;
+}
+function readRecs_() {
+  const sh = recSheet_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 2, last - 1, 1).getValues().map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } }).filter(Boolean);
+}
+function recRow_(id) {
+  const sh = recSheet_(), last = sh.getLastRow();
+  if (last < 2) return -1;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) if (ids[i][0] === id) return i + 2;
+  return -1;
+}
+function saveRec_(item) {
+  const sh = recSheet_(); let r = recRow_(item.id);
+  if (r < 0) r = sh.getLastRow() + 1;
+  sh.getRange(r, 1, 1, 2).setValues([[item.id, JSON.stringify(item)]]);
+}
+function delRec_(id) { const r = recRow_(id); if (r > 0) recSheet_().deleteRow(r); }
+
+function bump_() { PropertiesService.getScriptProperties().setProperty('VER', String(Date.now())); }
+function ver_() { return PropertiesService.getScriptProperties().getProperty('VER') || '0'; }
+
+/* ---------------- תשובות ---------------- */
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* GET: כל הנתונים הציבוריים (לכולם, בלי קוד) */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.v && p.v === ver_()) return out_({ok: true, same: true, ver: ver_()});
+  const data = {};
+  for (const k of PUBLIC_KEYS) data[k] = read_(k);
+  data.recs = readRecs_();
+  return out_({ok: true, ver: ver_(), data: data});
+}
+
+/* POST: פעולות שדורשות קוד */
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents); } catch (err) { return out_({ok: false, err: 'בקשה לא תקינה'}); }
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    return out_(handle_(req));
+  } catch (err) {
+    return out_({ok: false, err: String(err.message || err)});
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+function userByCode_(code) {
+  if (!code) return null;
+  return (read_('users') || []).find(u => String(u.code) === String(code)) || null;
+}
+function need_(u, ...types) {
+  if (!u) throw new Error('קוד לא מוכר');
+  if (u.type !== 'admin' && types.indexOf(u.type) < 0) throw new Error('אין הרשאה לפעולה זו');
+}
+function upsert_(key, item) {
+  const list = read_(key) || [];
+  const i = list.findIndex(x => x.id === item.id);
+  if (i >= 0) list[i] = item; else list.push(item);
+  write_(key, list);
+}
+function remove_(key, id) { write_(key, (read_(key) || []).filter(x => x.id !== id)); }
+
+function handle_(r) {
+  const u = userByCode_(r.code);
+  switch (r.action) {
+    case 'login':
+      if (!u) throw new Error('קוד לא מוכר');
+      return {ok: true, user: {id: u.id, name: u.name, type: u.type, shul: u.shul || '', kon: u.kon || ''}};
+
+    case 'alphon': {
+      const sec = read_('secret') || {};
+      if (String(r.code) !== String(sec.alCode) && !u) throw new Error('הקוד שגוי');
+      return {ok: true, people: read_('people') || []};
+    }
+
+    /* גבאי – רק בית הכנסת שלו */
+    case 'saveShul': {
+      if (!u) throw new Error('קוד לא מוכר');
+      if (u.type !== 'admin' && !(u.type === 'gabbai' && u.shul === r.shul.id)) throw new Error('אין הרשאה לבית כנסת זה');
+      upsert_('shuls', r.shul); break;
+    }
+    case 'saveRtTable': {
+      if (!u) throw new Error('קוד לא מוכר');
+      const sh = (read_('shuls') || []).find(s => s.table);
+      if (u.type !== 'admin' && !(u.type === 'gabbai' && sh && u.shul === sh.id)) throw new Error('אין הרשאה');
+      write_('rtTable', r.table); break;
+    }
+
+    /* שיעורים */
+    case 'saveLesson': need_(u, 'lessons'); upsert_('lessons', r.item); break;
+    case 'delLesson': need_(u, 'lessons'); remove_('lessons', r.id); break;
+    case 'saveRec': need_(u, 'lessons'); saveRec_(r.item); break;
+    case 'delRec': {
+      need_(u, 'lessons');
+      const rec = readRecs_().find(x => x.id === r.id);
+      if (rec) ['vid', 'aud', 'src'].forEach(f => { if (rec[f]) try { DriveApp.getFileById(rec[f]).setTrashed(true); } catch (x) {} });
+      delRec_(r.id); break;
+    }
+
+    /* יד שרה – כונן משתבץ רק בעצמו */
+    case 'shift': {
+      need_(u, 'konen');
+      const yad = read_('yad'); yad.shifts = yad.shifts || {};
+      const k = r.day + '|' + r.slot, cur = yad.shifts[k];
+      if (r.take) {
+        if (cur && u.type !== 'admin') throw new Error('המשמרת כבר תפוסה');
+        yad.shifts[k] = u.type === 'admin' && r.kon ? r.kon : u.kon;
+      } else {
+        if (u.type !== 'admin' && cur !== u.kon) throw new Error('אפשר לבטל רק שיבוץ שלך');
+        delete yad.shifts[k];
+      }
+      write_('yad', yad); break;
+    }
+
+    /* מנהל – כל השאר */
+    case 'saveKey': {
+      need_(u);
+      if (PUBLIC_KEYS.concat(PRIVATE_KEYS).indexOf(r.key) < 0) throw new Error('מפתח לא מוכר');
+      if (r.key === 'users' && !(r.value || []).some(x => x.type === 'admin')) throw new Error('חייב להישאר לפחות מנהל אחד');
+      write_(r.key, r.value); break;
+    }
+    case 'getPrivate': need_(u); return {ok: true, users: read_('users'), secret: read_('secret')};
+
+    /* העלאת קבצים לדרייב – הדפדפן מעלה ישירות לכתובת שמתקבלת כאן */
+    case 'uploadInit': {
+      need_(u, 'lessons');
+      const folder = PropertiesService.getScriptProperties().getProperty('FOLDER_ID');
+      const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', {
+        method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+        payload: JSON.stringify({name: r.name, parents: [folder], mimeType: r.mime}),
+        headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': r.mime, 'X-Upload-Content-Length': String(r.size), Origin: r.origin || ''}
+      });
+      const loc = res.getHeaders()['Location'] || res.getHeaders()['location'];
+      if (!loc) throw new Error('הדרייב סירב לפתוח העלאה: ' + res.getContentText().slice(0, 200));
+      return {ok: true, url: loc};
+    }
+    case 'uploadDone': {
+      need_(u, 'lessons');
+      const f = DriveApp.getFileById(r.fileId);
+      f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      return {ok: true, id: f.getId(), size: f.getSize()};
+    }
+    default: throw new Error('פעולה לא מוכרת');
+  }
+  bump_();
+  return {ok: true, ver: ver_()};
+}
+
+/* ---------------- נתוני פתיחה ---------------- */
+function seedData_() {
+  const uid = () => Utilities.getUuid().slice(0, 8);
+  const P = (n, t) => ({id: uid(), n, t});
+  const R = (n, z, o) => ({id: uid(), n, z, o});
+  const T = (n, tb) => ({id: uid(), n, tb});
+  const V = () => ({id: uid(), n: 'שחרית ותיקין', z: 'netz', o: 0, lbl: 'עמידה בהנץ החמה'});
+  const RT_ROWS = [
+ ['בראשית',['Bereshit'],'18:05','18:45','17:00'],['נח',['Noach'],'17:55','18:35','17:00'],['לך לך',['Lech-Lecha'],'17:45','18:25','16:45'],
+ ['וירא',['Vayera'],'16:40','17:20','15:45'],['חיי שרה',['Chayei Sara'],'16:35','17:15','15:45'],['תולדות',['Toldot'],'16:30','17:10','15:45'],
+ ['ויצא',['Vayetzei'],'16:25','17:05','15:45'],['וישלח',['Vayishlach'],'16:20','17:00','15:45'],['וישב',['Vayeshev'],'16:20','17:00','15:45'],
+ ['מקץ (חנוכה)',['Miketz'],'16:15','17:00','15:45'],['ויגש',['Vayigash'],'16:20','17:00','15:45'],['צום עשרה בטבת',["#Asara B'Tevet"],'16:10','17:00',''],
+ ['ויחי',['Vayechi'],'16:25','17:05','15:45'],['שמות',['Shemot'],'16:30','17:10','15:45'],['וארא',['Vaera'],'16:35','17:15','15:45'],
+ ['בא',['Bo'],'16:40','17:20','15:45'],['בשלח',['Beshalach'],'16:45','17:25','16:00'],['יתרו',['Yitro'],'16:50','17:30','16:00'],
+ ['משפטים',['Mishpatim'],'17:00','17:40','16:00'],['תרומה',['Terumah'],'17:05','17:45','16:15'],['תצוה',['Tetzaveh'],'17:10','17:50','16:15'],
+ ['כי תשא',['Ki Tisa'],'17:15','17:55','16:15'],['ויקהל-שקלים',['Vayakhel'],'17:20','18:00','16:30'],['פקודי',['Pekudei'],'17:25','18:05','16:30'],
+ ['ויקרא-זכור',['Vayikra'],'17:30','18:10','16:30'],['תענית אסתר',["#Ta'anit Esther"],'17:25','18:12',''],['צו-פרה',['Tzav'],'17:35','18:15','16:45'],
+ ['שמיני',['Shmini'],'18:40','19:20','17:45'],['תזריע',['Tazria'],'18:45','19:25','17:45'],['מצורע-הגדול',['Metzora'],'18:50','19:30','17:10'],
+ ['חוה״מ פסח',['Pesach','Pesach Shabbat Chol ha-Moed'],'18:55','19:35','18:00'],['אחרי מות',['Achrei Mot'],'19:00','19:40','18:00'],['קדושים',['Kedoshim'],'19:05','19:45','18:00'],
+ ['אמור',['Emor'],'19:10','19:50','18:15'],['בהר',['Behar'],'19:15','19:55','18:15'],['בחוקתי',['Bechukotai'],'19:20','20:00','18:15'],
+ ['במדבר',['Bamidbar'],'19:25','20:00','18:30'],['נשא',['Nasso'],'19:25','20:05','18:30'],['בהעלותך',["Beha'alotcha"],'19:30','20:10','18:30'],
+ ['שלח',["Sh'lach"],'19:30','20:10','18:30'],['קורח',['Korach'],'19:30','20:10','18:30'],['חוקת',['Chukat'],'19:30','20:10','18:30'],
+ ['בלק',['Balak'],'19:30','20:10','18:30'],['פנחס',['Pinchas'],'19:30','20:10','18:30'],['צום יז בתמוז',['#Tzom Tammuz'],'19:15','20:04',''],
+ ['מטות מסעי',['Matot'],'19:25','20:05','18:15'],['דברים',['Devarim'],'19:20','20:00','18:15'],['ואתחנן',['Vaetchanan'],'19:15','19:55','18:15'],
+ ['צום ט׳ באב',["#Tish'a B'Av"],'19:00','19:48',''],['עקב',['Eikev'],'19:05','19:45','18:00'],['ראה',["Re'eh"],'19:00','19:40','18:00'],
+ ['שופטים',['Shoftim'],'18:50','19:30','17:45'],['כי תצא',['Ki Teitzei'],'18:40','19:20','17:30'],['כי תבוא',['Ki Tavo'],'18:30','19:10','17:30'],
+ ['נצבים וילך',['Nitzavim'],'18:25','19:05','17:15'],['ראש השנה',['Rosh Hashana'],'18:15','18:55','17:15'],['האזינו-שובה',["Ha'azinu",'Vayeilech','Yom Kippur'],'18:05','18:45','16:30'],
+ ['סוכות',['Sukkot','Sukkot Shabbat Chol ha-Moed'],'17:55','18:35','17:00'],['שמחת תורה',['Shmini Atzeret'],'17:50','18:30','16:45']];
+  return {
+    settings: {candle: 30, ann: [], cats: [
+      {n: 'פרשת שבוע', subs: []},
+      {n: 'תנ״ך', lbl: 'ספר', subs: ['בראשית','שמות','ויקרא','במדבר','דברים','יהושע','שופטים','שמואל א','שמואל ב','מלכים א','מלכים ב','ישעיהו','ירמיהו','יחזקאל','הושע','יואל','עמוס','עובדיה','יונה','מיכה','נחום','חבקוק','צפניה','חגי','זכריה','מלאכי','תהלים','משלי','איוב','שיר השירים','רות','איכה','קהלת','אסתר','דניאל','עזרא','נחמיה','דברי הימים א','דברי הימים ב']},
+      {n: 'גמרא', lbl: 'מסכת', subs: ['ברכות','שבת','עירובין','פסחים','שקלים','יומא','סוכה','ביצה','ראש השנה','תענית','מגילה','מועד קטן','חגיגה','יבמות','כתובות','נדרים','נזיר','סוטה','גיטין','קידושין','בבא קמא','בבא מציעא','בבא בתרא','סנהדרין','מכות','שבועות','עבודה זרה','הוריות','זבחים','מנחות','חולין','בכורות','ערכין','תמורה','כריתות','מעילה','תמיד']},
+      {n: 'הלכה', subs: []}, {n: 'אמונה', subs: []}, {n: 'שונות', subs: []}]},
+    shuls: [
+      {id:'rt', name:'רחמי תרצה', place:'', notes:{}, table:true, sched:{
+        chol:[{id:uid(), n:'שחרית', t:'06:00', rc:'05:50'}, P('שחרית','07:00'), P('שחרית','08:00'), P('שחרית','08:15'), T('מנחה','m'), R('ערבית','shkia',0), T('ערבית','a'), {id:uid(), n:'ערבית', t:'20:00', noBS:1}],
+        erev:[{id:uid(), n:'שחרית', t:'06:00', rc:'05:50'}, P('שחרית','07:00'), P('שחרית','08:00'), P('שחרית','08:15'), {id:uid(), n:'מנחה גדולה', t:'12:20', season:'w'}, {id:uid(), n:'מנחה גדולה', t:'13:20', season:'s'}, R('מנחה','candle',10)],
+        shabbat:[T('מנחה','s'), {id:uid(), n:'ערבית מוצאי שבת', z:'tzeit', o:0, season:'s'}, {id:uid(), n:'ערבית מוצאי שבת', z:'tzeit', o:10, season:'w'}]},
+        special:{
+          cholhamoed:{rep:'שחרית', add:[P('שחרית','07:00'), P('שחרית','07:30'), P('שחרית','08:15'), P('שחרית','08:45')]},
+          purim:{rep:'שחרית', add:[P('שחרית','07:00'), P('שחרית','08:00'), P('מנחה גדולה','12:30')]},
+          atzmaut:{rep:'שחרית', add:[P('שחרית','07:00'), P('שחרית','08:00')]},
+          atzmautEve:{add:[P('ערבית יום העצמאות','19:30')]},
+          av9:{rep:'שחרית', add:[P('שחרית','07:00'), P('שחרית','08:00')]},
+          av9Eve:{add:[P('ערבית ליל תשעה באב','20:00')]}}},
+      {id:'heichal', name:'היכל עמי', place:'', notes:{}, sched:{chol:[V(), R('מנחה','shkia',-25), R('ערבית','tzeit',0)], erev:[V()], shabbat:[]}},
+      {id:'ody', name:'עוד יוסף חי', place:'', notes:{}, sched:{chol:[V(), P('מנחה','13:15'), P('ערבית','20:30')], erev:[V()], shabbat:[]}},
+      {id:'mishkan', name:'משכן אריאל', place:'', notes:{}, sched:{chol:[P('שחרית','06:30'), P('ערבית','21:00'), P('ערבית','22:00')], erev:[P('שחרית','06:30')], shabbat:[]}},
+      {id:'yg', name:'ישיבה גבוהה', place:'', notes:{}, sched:{chol:[P('שחרית','07:00'), P('מנחה','13:15'), P('ערבית','20:10')], erev:[P('שחרית','07:00')], shabbat:[]}},
+      {id:'yt', name:'ישיבה תיכונית', place:'', notes:{}, sched:{chol:[P('מנחה','14:40')], erev:[], shabbat:[]}},
+      {id:'nevo', name:'נווה עפרה', place:'', notes:{}, sched:{chol:[P('ערבית','22:45')], erev:[], shabbat:[]}}
+    ],
+    rtTable: RT_ROWS.map(r => [r[0], r[2], r[3], r[4]]),
+    lessons: [], gemachim: [], emergency: [], mikvaot: [
+      {id: 'men', name: 'מקווה גברים', desc: '', hours: '', place: '', pay: '', contacts: []},
+      {id: 'women', name: 'מקווה נשים', desc: '', hours: '', place: '', pay: '', contacts: []}],
+    yad: {slots: [{n: 'בוקר', from: '08:30'}, {n: 'אחר הצהריים וערב', from: '14:00'}, {n: 'חירום', from: '22:00', em: 1}], info: {place: '', hours: '', items: ''}, kon: [], shifts: {}},
+    people: [],
+    users: [{id: uid(), code: ADMIN_CODE, name: ADMIN_NAME, type: 'admin'}],
+    secret: {alCode: ALPHON_CODE}
+  };
+}
