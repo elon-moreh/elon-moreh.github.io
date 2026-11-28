@@ -1,15 +1,18 @@
 /* אלון מורה – שמירת האפליקציה לשימוש בלי אינטרנט ועדכון אוטומטי */
-const CACHE = 'alon-moreh-v2';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+const CACHE = 'alon-moreh-v3';
+const PAGE = './index.html';
+const SHELL = [PAGE, './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdn.jsdelivr.net/npm/@hebcal/core@5.8.0/dist/bundle.min.js'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -17,14 +20,29 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // נתונים מהשרת וקבצים מהדרייב – תמיד מהרשת (האפליקציה שומרת את הנתונים בעצמה)
   if (/script\.google|googleusercontent|drive\.google|googleapis\.com\/upload/.test(url.host + url.pathname)) return;
+
+  // הדף עצמו: קודם מהרשת (כך שעדכונים מגיעים מיד), ובלי אינטרנט – מהעותק השמור
+  if (req.mode === 'navigate' || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname))) {
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      try {
+        const res = await timeout(fetch(req, {cache: 'no-store'}), 5000);
+        if (res && res.ok) c.put(PAGE, res.clone());
+        return res;
+      } catch {
+        return (await c.match(PAGE)) || Response.error();
+      }
+    })());
+    return;
+  }
+
   const cacheable = url.origin === location.origin || /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
   if (!cacheable) return;
-  // מציגים מיד את מה שנשמר, ובמקביל מביאים גרסה חדשה לפעם הבאה
+  // קבצים קבועים (ספריות, גופנים, אייקונים): מהשמור מיד, ומתעדכנים ברקע
   e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(req, {ignoreSearch: url.origin === location.origin});
+    const hit = await c.match(req);
     const net = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()); return res; }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
-    const res = await net;
-    return res || (req.mode === 'navigate' ? c.match('./index.html') : Response.error());
+    return (await net) || Response.error();
   }));
 });
