@@ -174,9 +174,11 @@ function handle_(r) {
       const k = r.day + '|' + r.slot, cur = yad.shifts[k];
       if (r.take) {
         if (cur && u.type !== 'admin') throw new Error('המשמרת כבר תפוסה');
-        yad.shifts[k] = u.type === 'admin' && r.kon ? r.kon : u.kon;
+        const kid = (u.type === 'admin' || !u.kon) ? r.kon : u.kon;
+        if (!kid || !(yad.kon || []).some(x => x.id === kid)) throw new Error('יש לבחור כונן מהרשימה');
+        yad.shifts[k] = kid;
       } else {
-        if (u.type !== 'admin' && cur !== u.kon) throw new Error('אפשר לבטל רק שיבוץ שלך');
+        if (u.type !== 'admin' && u.kon && cur !== u.kon) throw new Error('אפשר לבטל רק שיבוץ שלך');
         delete yad.shifts[k];
       }
       write_('yad', yad); break;

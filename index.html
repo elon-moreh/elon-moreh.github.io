@@ -167,6 +167,8 @@ main{padding:18px 0 10px}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:15px;margin:8px 0}
 .kv dt{color:var(--mute)}.kv:empty{display:none}
 .ghead{font-size:20px;margin:18px 4px 10px;display:flex;align-items:center;gap:8px}.ghead span{font-size:13px;font-weight:700;color:var(--brand);background:var(--tint);border-radius:99px;padding:1px 9px}
+@media(max-width:600px){.shifts .btn{padding:4px 8px;font-size:13px;min-height:34px}.shifts th,.shifts td{padding:6px 3px}}
+.klist{display:grid;gap:8px}.klist .btn{justify-content:flex-start;font-size:17px}
 .navb{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.navb .btn svg{width:18px;height:18px}.kv dd{margin:0}
 .ct{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .ct .who b{display:block}
@@ -864,7 +866,8 @@ function renderYad() {
     const d = addDays(t, i), k = key(d);
     return `<tr><td class="dn">${i === 0 ? 'היום' : 'יום ' + DOW[d.getDay()]}<small>${esc(hDate(d).split(' ').slice(0, 2).join(' '))}</small></td>${SLOTS.map((_, s) => {
       const kid = S.yad.shifts[k + '|' + s], kk = konen(kid), isNow = cs.k === k && cs.s === s;
-      const mine = role && role.type === 'konen' && role.kon === kid;
+      const myK = role && role.type === 'konen' ? (role.kon || ls.get('am-kon')) : null;
+      const mine = !!myK && myK === kid;
       let act = '';
       if (!kk && (can('konen'))) act = `<button class="btn sm pri" data-a="shift" data-k="${k}" data-s="${s}">השתבצות</button>`;
       else if (kk && (mine || can('admin'))) act = `<button class="btn sm ghost" data-a="unshift" data-k="${k}" data-s="${s}">ביטול</button>`;
@@ -878,7 +881,7 @@ function renderYad() {
       : `<h3>אין כונן משובץ כרגע</h3><div class="note">אפשר לפנות לאחד הכוננים ברשימה למטה.</div>`}</section>
   <h3 style="margin:22px 0 10px;font-size:22px">לוח כוננויות לשבוע הקרוב</h3>
   <div class="card scroll" style="padding:4px 12px"><table class="shifts"><thead><tr><th>יום</th>${SLOTS.map(s => `<th>${s.n}<br><bdi dir="ltr" style="font-weight:400;white-space:nowrap">${s.h}</bdi></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-  ${role && role.type === 'konen' ? `<p class="note">מחובר/ת ככונן: ${esc(role.name)}. לחיצה על „השתבצות” תשבץ אותך במשמרת.</p>` : `<p class="note">כוננים משתבצים לאחר כניסה עם קוד אישי.</p>`}
+  ${role && role.type === 'konen' ? `<p class="note">מחובר/ת כמתנדב/ת יד שרה${konen(role.kon || ls.get('am-kon')) ? ' · ' + esc(konen(role.kon || ls.get('am-kon')).n) + ' <button class="btn sm ghost" data-a="konswitch">החלפה</button>' : ''}. לחיצה על „השתבצות” משבצת במשמרת.</p>` : `<p class="note">כוננים משתבצים לאחר כניסה עם קוד אישי.</p>`}
   <p class="note">משמרת „חירום” (${esc(SLOTS[2].h)}): ליצירת קשר רק במקרים דחופים במיוחד.</p>
   <div class="mgrid" style="margin-top:16px"><article class="card item"><h3>פרטי הסניף</h3><dl class="kv">${navHtml(inf.place)}<dt>שעות</dt><dd>${esc(inf.hours)}</dd><dt>ציוד</dt><dd>${esc(inf.items)}</dd></dl></article>
   <article class="card item"><h3>הכוננים</h3>${S.yad.kon.map(k => contact(k.n, k.p)).join('')}</article></div>`;
@@ -1160,6 +1163,14 @@ function editUser(id) {
     u && u.id !== role.id && (() => { S.users = S.users.filter(x => x !== u); return commit('saveKey', {key:'users', value:S.users}, 'נמחק').then(loadPriv); }));
 }
 
+/* בחירת כונן מהרשימה – בלי להקליד פרטים. הבחירה נזכרת במכשיר */
+function pickKonen(cb, title) {
+  if (!S.yad.kon.length) { toast('רשימת הכוננים ריקה – המנהל צריך להוסיף כוננים בפרטי הסניף'); return; }
+  modal(title, `<div class="form"><p class="hint" style="margin:0">בוחרים פעם אחת, והמכשיר יזכור.</p><div class="klist">${S.yad.kon.map(k => `<button class="btn" data-k="${esc(k.id)}">${esc(k.n)}</button>`).join('')}</div></div>`, el => {
+    el.querySelector('.klist').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; if (role.type !== 'admin') ls.set('am-kon', b.dataset.k); closeModal(); cb(b.dataset.k); };
+  });
+}
+
 /* ---------- פעולות ---------- */
 const A = {
   pick: b => { st.sel = fromKey(b.dataset.k); render(); const dc = document.querySelector('.daycol'); if (dc && innerWidth < 900) dc.scrollIntoView({behavior:'smooth', block:'start'}); },
@@ -1190,7 +1201,14 @@ const A = {
     try { await navigator.clipboard.writeText(text); toast('פרטי איש הקשר הועתקו – אפשר להדביק ולשלוח'); }
     catch { modal('שיתוף איש קשר', `<div class="form"><textarea readonly>${esc(text)}</textarea><p class="hint">יש להעתיק ולשלוח.</p></div>`); }
   },
-  shift: b => { b.disabled = true; commit('shift', {day:b.dataset.k, slot:b.dataset.s, take:true, kon:role.type === 'konen' ? role.kon : (S.yad.kon[0] || {}).id}, 'שובצת במשמרת. תודה!'); },
+  shift: b => {
+    const go = kid => commit('shift', {day:b.dataset.k, slot:b.dataset.s, take:true, kon:kid}, 'שובצת במשמרת. תודה!');
+    const fixed = role.type === 'konen' && role.kon ? role.kon : null, saved = ls.get('am-kon');
+    if (fixed) { b.disabled = true; return go(fixed); }
+    if (role.type !== 'admin' && saved && konen(saved)) { b.disabled = true; return go(saved); }
+    pickKonen(kid => go(kid), role.type === 'admin' ? 'מי משובץ במשמרת?' : 'מי את/ה?');
+  },
+  konswitch: () => pickKonen(() => render(), 'מי את/ה?'),
   unshift: b => { b.disabled = true; commit('shift', {day:b.dataset.k, slot:b.dataset.s, take:false}, 'השיבוץ בוטל'); },
   editAnn: () => formModal('הודעות לציבור', [{k:'ann', l:'הודעות', t:'textarea', h:'כל הודעה בשורה נפרדת'}], {ann:S.ann.join('\n')}, o => { S.ann = o.ann.split('\n').map(s => s.trim()).filter(Boolean); return commit('saveKey', {key:'settings', value:settingsObj()}); }),
   editLesson: b => { const l = S.lessons.find(x => x.id === b.dataset.id);
