@@ -166,6 +166,7 @@ main{padding:18px 0 10px}
 .item p{margin:6px 0}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:15px;margin:8px 0}
 .kv dt{color:var(--mute)}.kv:empty{display:none}
+.ghead{font-size:20px;margin:18px 4px 10px;display:flex;align-items:center;gap:8px}.ghead span{font-size:13px;font-weight:700;color:var(--brand);background:var(--tint);border-radius:99px;padding:1px 9px}
 .navb{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.navb .btn svg{width:18px;height:18px}.kv dd{margin:0}
 .ct{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .ct .who b{display:block}
@@ -824,14 +825,20 @@ function navHtml(place) {
 }
 function infoItem(g, kind) {
   return `<article class="card item ${kind === 'mik' ? 'mik' : ''}"><header><div>${g.cat ? `<span class="chip">${esc(g.cat)}</span>` : ''}<h3>${kind === 'mik' ? I.drop : ''}${esc(g.name)}</h3></div>${can('admin') ? editBtn(kind === 'mik' ? 'editMik' : 'editGemach', g.id) : ''}</header>
-    <p>${esc(g.desc)}</p>
-    <dl class="kv">${g.hours ? `<dt>שעות</dt><dd>${esc(g.hours)}</dd>` : ''}${navHtml(g.place)}</dl>
+    ${g.desc ? `<p>${esc(g.desc)}</p>` : ''}
+    <dl class="kv">${g.terms ? `<dt>כרוך ב…</dt><dd>${esc(g.terms)}</dd>` : ''}${g.hours ? `<dt>שעות</dt><dd>${esc(g.hours)}</dd>` : ''}${navHtml(g.place)}</dl>
     ${(g.contacts || []).map(c => contact(c.n, c.p)).join('')}
     ${g.pay ? `<div style="margin-top:10px"><a class="btn acc" href="${esc(g.pay)}" target="_blank" rel="noopener">${I.pay}${kind === 'mik' ? 'תשלום' : 'תשלום / תרומה'}</a></div>` : ''}</article>`;
 }
 function renderGemach() {
-  return `<div class="sec-h"><div><h2>גמ״חים בישוב</h2><p>השאלה, הלוואה ועזרה הדדית</p></div>${can('admin') ? `<button class="btn pri" data-a="editGemach" data-id="">${I.plus}גמ״ח חדש</button>` : ''}</div>
-  <div class="list">${S.gemachim.map(g => infoItem(g, 'g')).join('')}</div>`;
+  const cats = [...new Set(S.gemachim.map(g => g.cat || 'שונות'))];
+  const q = (st.gq || '').trim();
+  const list = S.gemachim.filter(g => (!st.gcat || (g.cat || 'שונות') === st.gcat) && (!q || [g.name, g.cat, g.desc, g.terms, g.place, ...(g.contacts || []).map(c => c.n + ' ' + c.p)].join(' ').includes(q)));
+  const groups = cats.map(c => [c, list.filter(g => (g.cat || 'שונות') === c)]).filter(([, l]) => l.length);
+  return `<div class="sec-h"><div><h2>גמ״חים בישוב</h2><p>${S.gemachim.length} גמ״חים · השאלה, הלוואה ועזרה הדדית</p></div>${can('admin') ? `<button class="btn pri" data-a="editGemach" data-id="">${I.plus}גמ״ח חדש</button>` : ''}</div>
+  <div class="card tools"><label class="search">${I.search}<input id="gq" type="search" placeholder="מה צריך? למשל: דלק, עריסה, הלוואה…" value="${esc(st.gq || '')}" aria-label="חיפוש גמ״ח"></label>
+  <div class="cats" role="group" aria-label="קטגוריות"><button data-a="gcat" data-c="" aria-pressed="${!st.gcat}">הכול</button>${cats.map(c => `<button data-a="gcat" data-c="${esc(c)}" aria-pressed="${st.gcat === c}">${esc(c)}</button>`).join('')}</div></div>
+  ${groups.map(([c, l]) => `<h3 class="ghead">${esc(c)} <span>${l.length}</span></h3><div class="list">${l.map(g => infoItem(g, 'g')).join('')}</div>`).join('') || '<div class="empty card">לא נמצא גמ״ח מתאים</div>'}`;
 }
 const MT = {men:'מקוואות גברים', women:'מקוואות נשים'};
 const mType = m => m.type || (m.id === 'women' ? 'women' : 'men');
@@ -1169,6 +1176,7 @@ const A = {
   mclear: () => { st.sub = ''; st.q = st.cat = st.rabbi = st.par = st.mshul = st.media = ''; render(); },
   pclear: () => { st.ptype = st.pshul = st.pfrom = st.pto = ''; render(); },
   cat: b => { st.cat = b.dataset.c; st.sub = ''; render(); },
+  gcat: b => { st.gcat = b.dataset.c; render(); },
   al: b => { st.al = b.dataset.l; render(); },
   login: loginModal,
   close: closeModal,
@@ -1189,7 +1197,7 @@ const A = {
     formModal(l ? 'עריכת שיעור קבוע' : 'שיעור קבוע חדש', [{k:'title', l:'שם השיעור', r:1}, {k:'rabbi', l:'מעביר השיעור', r:1}, {k:'time', l:'שעה', t:'time', r:1}, {k:'days', l:'ימים', t:'days'}, {k:'place', l:'מקום'}, {k:'cat', l:'קטגוריה'}],
       l || {days:[st.sel.getDay()], time:'20:30'}, o => commit('saveLesson', {item:{...(l || {id:uid()}), ...o}}), l && (() => commit('delLesson', {id:l.id}, 'נמחק'))); },
   editGemach: b => { const g = S.gemachim.find(x => x.id === b.dataset.id);
-    formModal(g ? 'עריכת גמ״ח' : 'גמ״ח חדש', [{k:'name', l:'שם הגמ״ח', r:1}, {k:'cat', l:'תחום'}, {k:'desc', l:'תיאור', t:'textarea'}, {k:'hours', l:'שעות פעילות'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'pay', l:'קישור לתשלום / תרומה', t:'url', h:'לדוגמה: קישור לביט, PayBox או לעמוד תרומות'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
+    formModal(g ? 'עריכת גמ״ח' : 'גמ״ח חדש', [{k:'name', l:'שם הגמ״ח', r:1}, {k:'cat', l:'קטגוריה', h:'למשל: רפואה, כספים, שמחות. קטגוריה חדשה נוצרת אוטומטית'}, {k:'desc', l:'פרטים', t:'textarea'}, {k:'terms', l:'כרוך ב…', h:'למשל: חינם, החזרה בתום השימוש, תשלום סמלי'}, {k:'hours', l:'שעות פעילות'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'pay', l:'קישור לתשלום / תרומה', t:'url', h:'לדוגמה: קישור לביט, PayBox או לעמוד תרומות'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
       g || {}, async o => { o.place = await expandPlace(o.place); if (g) Object.assign(g, o); else S.gemachim.push({id:uid(), ...o}); return commit('saveKey', {key:'gemachim', value:S.gemachim}); }, g && (() => { S.gemachim = S.gemachim.filter(x => x !== g); return commit('saveKey', {key:'gemachim', value:S.gemachim}, 'נמחק'); })); },
   editMik: b => { const m = S.mikvaot.find(x => x.id === b.dataset.id);
     formModal(m ? 'עריכה – ' + m.name : 'מקווה חדש', [{k:'name', l:'שם המקווה', r:1}, {k:'type', l:'סוג', t:'select', o:[['men', 'גברים'], ['women', 'נשים']]}, {k:'desc', l:'מידע', t:'textarea'}, {k:'hours', l:'שעות'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'pay', l:'קישור לתשלום', t:'url'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
@@ -1204,7 +1212,7 @@ const A = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { if (b.tagName === 'BUTTON' || b.dataset.a === 'ovClose') f(b, e); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 document.addEventListener('input', e => {
-  const id = e.target.id; if (!['q', 'aq'].includes(id)) return;
+  const id = e.target.id; if (!['q', 'aq', 'gq'].includes(id)) return;
   st[id] = e.target.value; const pos = e.target.selectionStart; render(); const el = document.getElementById(id); el.focus(); try { el.setSelectionRange(pos, pos); } catch {}
 });
 document.addEventListener('change', e => {
