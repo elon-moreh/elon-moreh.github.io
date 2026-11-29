@@ -43,7 +43,7 @@ background:radial-gradient(120% 140% at 0% 0%,rgba(120,214,228,.38) 0%,rgba(120,
 @media(prefers-color-scheme:dark){.top{background:radial-gradient(120% 140% at 0% 0%,rgba(90,190,210,.22) 0%,rgba(90,190,210,0) 55%),linear-gradient(155deg,#073f50 0%,#0a4d60 50%,#0e6378 100%)}}
 .top .dt{font-size:clamp(28px,6vw,38px);font-weight:800;line-height:1.1;margin-top:12px}.top .dt small{display:block;font-size:15px;font-weight:400;opacity:.88;margin-top:5px}
 .top .wrap{position:relative;padding-top:18px;padding-bottom:22px}.top .l1{display:flex;align-items:center;justify-content:space-between;gap:12px}body.v-today .top .wrap{padding-bottom:78px}
-.brand h1{font-size:24px;letter-spacing:.2px}.brand h1 .sub{font-weight:500;opacity:.9}@media(max-width:420px){.brand h1{font-size:21px}.brand h1 .sub{display:block;font-size:14px;margin-top:2px}}
+.brand h1{font-size:24px;letter-spacing:.2px}.brand h1 .sub{font-weight:500;opacity:.9}@media(max-width:420px){.brand h1{font-size:21px}.brand h1 .sub{display:block;font-size:14px;margin-top:2px}.brand h1 .dash{display:none}}
 .brand p{margin:6px 0 0;opacity:.92;font-size:16px}
 .brand p b{font-weight:700}
 .login{flex:none;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:9px 14px;min-height:44px;display:flex;gap:6px;align-items:center;font-size:15px;backdrop-filter:blur(4px)}
@@ -242,6 +242,13 @@ main{padding:18px 0 10px}
 .sched h3{font-size:18px;margin:14px 0 6px}
 .srow{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'n d' 't t';gap:6px;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--line)}.srow>input{grid-area:n}.srow>.ic{grid-area:d}.srow>.tsel{grid-area:t}
 @media(min-width:620px){.srow{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 44px;grid-template-areas:'n t d';border:0;padding:0;margin-bottom:6px}}
+.brow{background:var(--bg);border-radius:12px;padding:10px;margin-bottom:8px;display:grid;gap:6px}
+.brow .r1{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px}
+.brow .r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.brow .r3{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
+.brow .r3 label{display:flex;gap:4px;align-items:center;font-weight:400}
+.brow input,.brow select{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);font-size:16px;width:auto}
+.brow .r1 input,.brow .r2 select{width:100%}
 .srow .tsel{display:flex;gap:6px}.srow .tsel>*{width:auto}.srow .tsel select[data-f=mode]{flex:0 0 86px}.srow .tsel select[data-f=z],.srow .tsel input[type=time]{flex:1 1 auto}.srow .tsel input[type=number]{flex:0 0 76px}
 .srow input,.srow select{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);font-size:16px;width:100%}
 .users{display:grid;gap:4px;font-size:13.5px;color:var(--mute);background:var(--bg);border-radius:12px;padding:10px 12px}
@@ -307,7 +314,7 @@ main{padding:18px 0 10px}
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="l1"><div class="brand"><h1>אלון מורה<span class="sub"> – לוח תורה וחסד</span></h1></div>
+    <div class="l1"><div class="brand"><h1>אלון מורה<span class="sub"><span class="dash"> – </span>לוח תורה וחסד</span></h1></div>
     <button class="login" id="loginBtn" data-a="login"></button></div>
     <div class="dt" id="todayLine"></div>
   </div>
@@ -663,6 +670,20 @@ function prayerTime(e, z, d) {
   return {tm:hm(new Date(base.getTime() + o * 60000), o >= 0), rel:e.lbl || ((o ? Math.abs(o) + ' דק׳ ' + (o < 0 ? 'לפני ' : 'אחרי ') : 'ב') + REL[e.z])};
 }
 /* רשימת התפילות של בית כנסת ביום מסוים, כולל ימים מיוחדים */
+/* תקופות בלי מניין (בין הזמנים, חופשות): לפי תאריך עברי שחוזר כל שנה, או לפי תאריכים לועזיים */
+const HM_ORDER = [7, 8, 9, 10, 11, 12, 13, 1, 2, 3, 4, 5, 6];
+const HM_NAME = {7:'תשרי', 8:'חשוון', 9:'כסלו', 10:'טבת', 11:'שבט', 12:'אדר (א׳)', 13:'אדר ב׳', 1:'ניסן', 2:'אייר', 3:'סיוון', 4:'תמוז', 5:'אב', 6:'אלול'};
+const hPos = (m, dd) => HM_ORDER.indexOf(+m) * 31 + +dd;
+function breakOn(b, d) {
+  if (b.kind === 'greg') { const k = key(d); return !!b.from && !!b.to && k >= b.from && k <= b.to; }
+  if (!H) return false;
+  const hd = new H.HDate(d); let m = hd.getMonth(); const leap = H.HDate.isLeapYear(hd.getFullYear());
+  const norm = x => (!leap && +x === 13) ? 12 : +x;
+  const p = hPos(m, hd.getDate()), a = hPos(norm(b.fm), b.fd), z = hPos(norm(b.tm), b.td);
+  return a <= z ? p >= a && p <= z : p >= a || p <= z;
+}
+const BR_SCOPE = {'':'כל התפילות', shacharit:'שחרית', mincha:'מנחה', arvit:'ערבית'};
+const activeBreaks = (s, d) => (s.breaks || []).filter(b => breakOn(b, d));
 function shulPrayers(s, d, z) {
   const type = dayType(d), ev = rawDesc(d), F = H ? H.flags : {}, has = n => ev.some(x => x.d === n);
   const summer = isSummer(d), rc = ev.some(x => x.f & F.ROSH_CHODESH), row = s.table ? rtRow(d) : -1;
@@ -675,6 +696,7 @@ function shulPrayers(s, d, z) {
   if (has("Tish'a B'Av")) keys.push('av9');
   if (has("Erev Tish'a B'Av")) keys.push('av9Eve');
   for (const k of keys) if (sp[k]) { if (sp[k].rep) list = list.filter(e => !e.n.startsWith(sp[k].rep)); list = list.concat(sp[k].add || []); }
+  for (const b of activeBreaks(s, d)) list = b.only ? list.filter(e => pType(e.n) !== b.only) : [];
   return list.map(e => { const p = prayerTime(rc && e.rc ? {...e, t:e.rc} : e, z, d); if (rc && e.rc) p.rel = 'ראש חודש'; return {...p, n:e.n, ty:pType(e.n), shul:s, m:toMin(p.tm)}; })
     .sort((a, b) => (a.m < 0 ? 9999 : a.m) - (b.m < 0 ? 9999 : b.m));
 }
@@ -706,6 +728,7 @@ function renderDay(d) {
         if (!list.length && (st.ptype || st.pfrom || st.pto)) return '';
         return `<article class="shul"><header><div><h3>${esc(s.name)}</h3>${s.place ? `<span>${esc(s.place)}</span>` : ''}</div>${can('shul:' + s.id) ? editBtn('editShul', s.id) : ''}</header>
         <ul class="times">${list.map(p => `<li><span>${esc(p.n)}${p.rel ? `<span class="rel">${esc(p.rel)}</span>` : ''}</span><span class="tm">${esc(p.tm)}</span></li>`).join('') || `<li class="note">${type === 'chol' ? 'אין תפילות קבועות ביום זה' : 'הזמנים לשבת ולחג טרם הוזנו'}</li>`}</ul>
+        ${activeBreaks(s, d).map(b => `<div class="shnote">${esc(b.name || 'חופשה')}: אין מניין ${b.only ? esc(BR_SCOPE[b.only]) : 'בכלל'}</div>`).join('')}
         ${s.notes[k] ? `<div class="shnote">${esc(s.notes[k])}</div>` : ''}</article>`;
       }).join('') || '<div class="empty">לא נמצאו תפילות בטווח שבחרת</div>';
     }
@@ -919,26 +942,42 @@ function formModal(title, fields, val, onSave, onDel) {
 function editShul(id) {
   const s = S.shuls.find(x => x.id === id), k = key(st.sel);
   const work = JSON.parse(JSON.stringify(s.sched));
+  const brks = JSON.parse(JSON.stringify(s.breaks || []));
   const rowH = (type, e, i) => `<div class="srow" data-type="${type}" data-i="${i}"><input value="${esc(e.n)}" data-f="n" aria-label="שם התפילה">
     <div class="tsel"><select data-f="mode" aria-label="סוג זמן"><option value="fix" ${e.t ? 'selected' : ''}>שעה</option><option value="rel" ${e.z ? 'selected' : ''}>יחסי</option>${s.table ? `<option value="tb" ${e.tb ? 'selected' : ''}>לוח שבועי</option>` : ''}</select>
     ${e.tb ? `<select data-f="tb" aria-label="עמודה"><option value="m" ${e.tb === 'm' ? 'selected' : ''}>מנחה</option><option value="a" ${e.tb === 'a' ? 'selected' : ''}>ערבית</option><option value="s" ${e.tb === 's' ? 'selected' : ''}>מנחה בשבת</option></select>` : e.t ? `<input type="time" value="${esc(e.t)}" data-f="t" aria-label="שעה">${e.season ? `<span class="chip">${e.season === 's' ? 'קיץ' : 'חורף'}</span>` : ''}` : `<select data-f="z" aria-label="ביחס ל">${Object.entries(REL).map(([z, n]) => `<option value="${z}" ${e.z === z ? 'selected' : ''}>${n}</option>`).join('')}</select><input type="number" value="${+e.o || 0}" data-f="o" style="max-width:72px" aria-label="דקות (מינוס = לפני)">`}</div>
     <button type="button" class="ic" data-f="del" aria-label="מחיקה">${I.x}</button></div>`;
+  const dSel = (f, v) => `<select data-b="${f}" aria-label="יום">${Array.from({length:30}, (_, i) => `<option value="${i + 1}" ${+v === i + 1 ? 'selected' : ''}>${H ? H.gematriya(i + 1) : i + 1}</option>`).join('')}</select>`;
+  const mSel = (f, v) => `<select data-b="${f}" aria-label="חודש">${HM_ORDER.map(m => `<option value="${m}" ${+v === m ? 'selected' : ''}>${HM_NAME[m]}</option>`).join('')}</select>`;
+  const brH = (b, i) => `<div class="brow" data-i="${i}"><div class="r1"><input data-b="name" value="${esc(b.name || '')}" placeholder="למשל: בין הזמנים – קיץ" aria-label="שם התקופה"><button type="button" class="ic" data-b="del" aria-label="מחיקה">${I.x}</button></div>
+    <div class="r2"><select data-b="only" aria-label="מה מבוטל">${Object.entries(BR_SCOPE).map(([k2, n]) => `<option value="${k2}" ${(b.only || '') === k2 ? 'selected' : ''}>אין ${n === 'כל התפילות' ? 'מניינים בכלל' : 'מניין ' + n}</option>`).join('')}</select>
+    <select data-b="kind" aria-label="סוג תאריך"><option value="heb" ${b.kind !== 'greg' ? 'selected' : ''}>כל שנה (תאריך עברי)</option><option value="greg" ${b.kind === 'greg' ? 'selected' : ''}>תאריכים לועזיים</option></select></div>
+    <div class="r3">${b.kind === 'greg' ? `<label>מ-<input type="date" data-b="from" value="${esc(b.from || '')}"></label><label>עד<input type="date" data-b="to" value="${esc(b.to || '')}"></label>`
+      : `<span>מ-</span>${dSel('fd', b.fd)}${mSel('fm', b.fm)}<span>עד</span>${dSel('td', b.td)}${mSel('tm', b.tm)}`}</div></div>`;
+  const drawB = el => { el.querySelector('#brk').innerHTML = brks.map(brH).join('') || '<p class="hint" style="margin:0">אין תקופות מוגדרות</p>'; };
+  const grabB = el => el.querySelectorAll('.brow').forEach(r => { const b = brks[+r.dataset.i]; r.querySelectorAll('[data-b]').forEach(x => { const f = x.dataset.b; if (f !== 'del') b[f] = x.value; }); });
   const draw = el => {
+    drawB(el);
     el.querySelector('#sch').innerHTML = Object.keys(DT).map(type => `<h3>${DT[type]}</h3>${work[type].map((e, i) => rowH(type, e, i)).join('')}<button type="button" class="btn sm" data-f="add" data-type="${type}">${I.plus}הוספת תפילה</button>`).join('');
   };
   modal('עריכת זמנים – ' + s.name, `<div class="form sched"><p class="hint" style="margin:0">זמן „יחסי” מתעדכן לבד כל יום (למשל: מנחה 15 דקות לפני השקיעה). מספר שלילי = לפני.</p><div id="sch"></div>
+    <h3>תקופות בלי מניין</h3><p class="hint" style="margin:0 0 6px">בין הזמנים, חופשות וכדומה. בתקופות האלה התפילות שסומנו לא יופיעו באפליקציה.</p><div id="brk"></div>
+    <button type="button" class="btn sm" id="badd">${I.plus}הוספת תקופה</button>
     ${s.table ? `<button type="button" class="btn sm" id="rtt">${I.cal}עריכת לוח הזמנים השבועי (מנחה וערבית לפי פרשה)</button>` : ''}
     <label>הודעה / שינוי ליום ${esc(hDate(st.sel))}<textarea id="snote" placeholder="למשל: היום שחרית מוקדמת ב-05:40 בגלל…">${esc(s.notes[k] || '')}</textarea></label>
     <div class="mfoot"><span></span><div class="r"><button class="btn" data-a="close">ביטול</button><button class="btn pri" id="ssave">שמירה</button></div></div></div>`, el => {
     draw(el);
     const grab = () => el.querySelectorAll('.srow').forEach(r => { const e = work[r.dataset.type][+r.dataset.i]; r.querySelectorAll('[data-f]').forEach(inp => { const f = inp.dataset.f; if (f === 'n') e.n = inp.value; if (f === 't') e.t = inp.value; if (f === 'z') e.z = inp.value; if (f === 'o') e.o = +inp.value; if (f === 'tb') e.tb = inp.value; }); });
+    el.addEventListener('change', ev => { if (ev.target.dataset.b === 'kind') { grabB(el); const b = brks[+ev.target.closest('.brow').dataset.i]; if (b.kind === 'greg') { b.from = b.from || key(today()); b.to = b.to || key(today()); } else { b.fd = b.fd || 1; b.fm = b.fm || 6; b.td = b.td || 1; b.tm = b.tm || 6; } drawB(el); return; } });
+    el.querySelector('#badd').onclick = () => { grabB(el); brks.push({id:uid(), name:'', only:'', kind:'heb', fd:10, fm:5, td:30, tm:5}); drawB(el); };
+    el.addEventListener('click', ev => { const x = ev.target.closest('[data-b=del]'); if (!x) return; grabB(el); brks.splice(+x.closest('.brow').dataset.i, 1); drawB(el); });
     el.addEventListener('change', ev => { const m = ev.target.closest('[data-f=mode]'); if (!m) return; grab(); const r = m.closest('.srow'), e = work[r.dataset.type][+r.dataset.i];
       delete e.z; delete e.o; delete e.t; delete e.tb; delete e.lbl;
       if (m.value === 'fix') e.t = '07:00'; else if (m.value === 'tb') e.tb = 'm'; else { e.z = 'shkia'; e.o = -15; } draw(el); });
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-f=del],[data-f=add]'); if (!b) return; grab();
       if (b.dataset.f === 'add') work[b.dataset.type].push({id:uid(), n:'תפילה', t:'07:00'}); else { const r = b.closest('.srow'); work[r.dataset.type].splice(+r.dataset.i, 1); } draw(el); });
-    const rtt = el.querySelector('#rtt'); if (rtt) rtt.onclick = () => { grab(); s.sched = work; commit('saveShul', {shul:s}, 'הזמנים נשמרו'); editRtTable(); };
-    el.querySelector('#ssave').addEventListener('click', () => { grab(); s.sched = work; s.notes = s.notes || {}; const n = el.querySelector('#snote').value.trim(); if (n) s.notes[k] = n; else delete s.notes[k]; closeModal(); commit('saveShul', {shul:s}, 'הזמנים עודכנו'); });
+    const rtt = el.querySelector('#rtt'); if (rtt) rtt.onclick = () => { grab(); grabB(el); s.sched = work; s.breaks = brks; commit('saveShul', {shul:s}, 'הזמנים נשמרו'); editRtTable(); };
+    el.querySelector('#ssave').addEventListener('click', () => { grab(); grabB(el); s.sched = work; s.breaks = brks.filter(b => b.kind === 'greg' ? b.from && b.to : true); s.notes = s.notes || {}; const n = el.querySelector('#snote').value.trim(); if (n) s.notes[k] = n; else delete s.notes[k]; closeModal(); commit('saveShul', {shul:s}, 'הזמנים עודכנו'); });
   });
 }
 
