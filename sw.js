@@ -1,5 +1,5 @@
 /* אלון מורה – שמירת האפליקציה לשימוש בלי אינטרנט ועדכון אוטומטי */
-const CACHE = 'alon-moreh-v3';
+const CACHE = 'alon-moreh-v4';
 const PAGE = './index.html';
 const SHELL = [PAGE, './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdn.jsdelivr.net/npm/@hebcal/core@5.8.0/dist/bundle.min.js'];
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       try {
-        const res = await timeout(fetch(req, {cache: 'no-store'}), 5000);
+        const res = await timeout(fetch(new URL('./index.html?_=' + Date.now(), self.location).href, {cache: 'no-store'}), 5000);
         if (res && res.ok) c.put(PAGE, res.clone());
         return res;
       } catch {
