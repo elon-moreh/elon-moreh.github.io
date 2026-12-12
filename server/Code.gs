@@ -103,12 +103,18 @@ function doGet(e) {
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return out_({ok: false, err: 'בקשה לא תקינה'}); }
+  // הגבלת ניסיונות: אחרי 30 קודים שגויים ב-10 דקות, נחסם לעשר דקות (נגד ניחוש קודים)
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('code-fails') || 0);
+  if (fails >= 30) return out_({ok: false, err: 'יותר מדי ניסיונות עם קוד שגוי. נסו שוב בעוד כמה דקות'});
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
     return out_(handle_(req));
   } catch (err) {
-    return out_({ok: false, err: String(err.message || err)});
+    const msg = String(err.message || err);
+    if (msg === 'קוד לא מוכר' || msg === 'הקוד שגוי') cache.put('code-fails', String(fails + 1), 600);
+    return out_({ok: false, err: msg});
   } finally {
     try { lock.releaseLock(); } catch (x) {}
   }
@@ -122,7 +128,32 @@ function need_(u, ...types) {
   if (!u) throw new Error('קוד לא מוכר');
   if (u.type !== 'admin' && types.indexOf(u.type) < 0) throw new Error('אין הרשאה לפעולה זו');
 }
+/* בדיקת תקינות לפני שמירה, כדי שנתון פגום אחד לא ישבור את האתר לכולם */
+const ID_RE = /^[A-Za-z0-9_.-]{1,100}$/;
+function checkIds_(v, depth) {
+  depth = depth || 0;
+  if (depth > 12) throw new Error('נתונים מקוננים מדי');
+  if (Array.isArray(v)) { v.forEach(x => checkIds_(x, depth + 1)); return; }
+  if (v && typeof v === 'object') {
+    if ('id' in v && !(typeof v.id === 'string' && ID_RE.test(v.id))) throw new Error('מזהה לא תקין');
+    Object.keys(v).forEach(k => checkIds_(v[k], depth + 1));
+  }
+}
+function checkItem_(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('נתונים לא תקינים');
+  checkIds_(item);
+  if (!item.id) throw new Error('חסר מזהה');
+}
+// קובץ שמותר לגעת בו: רק בתוך תיקיית השיעורים של האתר
+function ownFile_(id) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{10,100}$/.test(id)) throw new Error('קובץ לא תקין');
+  const folder = PropertiesService.getScriptProperties().getProperty('FOLDER_ID');
+  const f = DriveApp.getFileById(id), ps = f.getParents();
+  while (ps.hasNext()) if (ps.next().getId() === folder) return f;
+  throw new Error('הקובץ לא נמצא בתיקיית השיעורים');
+}
 function upsert_(key, item) {
+  checkItem_(item);
   const list = read_(key) || [];
   const i = list.findIndex(x => x.id === item.id);
   if (i >= 0) list[i] = item; else list.push(item);
@@ -146,6 +177,7 @@ function handle_(r) {
     /* גבאי – רק בית הכנסת שלו */
     case 'saveShul': {
       if (!u) throw new Error('קוד לא מוכר');
+      checkItem_(r.shul);
       if (u.type !== 'admin' && !(u.type === 'gabbai' && u.shul === r.shul.id)) throw new Error('אין הרשאה לבית כנסת זה');
       upsert_('shuls', r.shul); break;
     }
@@ -153,17 +185,24 @@ function handle_(r) {
       if (!u) throw new Error('קוד לא מוכר');
       const sh = (read_('shuls') || []).find(s => s.table);
       if (u.type !== 'admin' && !(u.type === 'gabbai' && sh && u.shul === sh.id)) throw new Error('אין הרשאה');
+      if (!Array.isArray(r.table) || r.table.some(row => !Array.isArray(row) || row.some(c => typeof c !== 'string'))) throw new Error('טבלה לא תקינה');
       write_('rtTable', r.table); break;
     }
 
     /* שיעורים */
     case 'saveLesson': need_(u, 'lessons'); upsert_('lessons', r.item); break;
     case 'delLesson': need_(u, 'lessons'); remove_('lessons', r.id); break;
-    case 'saveRec': need_(u, 'lessons'); saveRec_(r.item); break;
+    case 'saveRec': {
+      need_(u, 'lessons'); checkItem_(r.item);
+      // קבצי ההקלטה חייבים להיות בתיקיית השיעורים
+      const old = readRecs_().find(x => x.id === r.item.id) || {};
+      ['vid', 'aud', 'src'].forEach(f => { if (r.item[f] && r.item[f] !== old[f]) ownFile_(r.item[f]); });
+      saveRec_(r.item); break;
+    }
     case 'delRec': {
       need_(u, 'lessons');
       const rec = readRecs_().find(x => x.id === r.id);
-      if (rec) ['vid', 'aud', 'src'].forEach(f => { if (rec[f]) try { DriveApp.getFileById(rec[f]).setTrashed(true); } catch (x) {} });
+      if (rec) ['vid', 'aud', 'src'].forEach(f => { if (rec[f]) try { ownFile_(rec[f]).setTrashed(true); } catch (x) {} });
       delRec_(r.id); break;
     }
 
@@ -171,6 +210,12 @@ function handle_(r) {
     case 'shift': {
       need_(u, 'konen');
       const yad = read_('yad'); yad.shifts = yad.shifts || {};
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.day)) || !/^\d{1,2}$/.test(String(r.slot))) throw new Error('משמרת לא תקינה');
+      if (r.take) {
+        // מנקים משמרות שעברו לפני יותר מחודשיים, כדי שהתא לא יתמלא
+        const old = Utilities.formatDate(new Date(Date.now() - 60 * 86400000), 'Asia/Jerusalem', 'yyyy-MM-dd');
+        Object.keys(yad.shifts).forEach(x => { if (x.split('|')[0] < old) delete yad.shifts[x]; });
+      }
       const k = r.day + '|' + r.slot, cur = yad.shifts[k];
       if (r.take) {
         if (cur && u.type !== 'admin') throw new Error('המשמרת כבר תפוסה');
@@ -189,6 +234,16 @@ function handle_(r) {
       need_(u);
       if (PUBLIC_KEYS.concat(PRIVATE_KEYS).indexOf(r.key) < 0) throw new Error('מפתח לא מוכר');
       if (r.key === 'users' && !(r.value || []).some(x => x.type === 'admin')) throw new Error('חייב להישאר לפחות מנהל אחד');
+      if (r.value === null || typeof r.value !== 'object') throw new Error('נתונים לא תקינים');
+      checkIds_(r.value);
+      // שיבוצי יד שרה נשמרים רק דרך פעולת המשמרת, כדי שעריכת פרטי הסניף לא תמחק שיבוץ שנעשה בינתיים
+      if (r.key === 'yad') {
+        const curYad = read_('yad') || {}, kids = (r.value.kon || []).map(k => k.id), sh = {};
+        Object.keys(curYad.shifts || {}).forEach(k => { if (kids.indexOf(curYad.shifts[k]) >= 0) sh[k] = curYad.shifts[k]; });
+        r.value.shifts = sh;
+      }
+      // הגנה מפני מחיקת האלפון בטעות (למשל כשהוא לא נטען): לא שומרים רשימה ריקה במקום רשימה מלאה
+      if (r.key === 'people' && Array.isArray(r.value) && r.value.length === 0 && (read_('people') || []).length > 3) throw new Error('לא נשמר: האלפון היה מתרוקן. טענו אותו מחדש ונסו שוב');
       write_(r.key, r.value); break;
     }
     case 'getPrivate': need_(u); return {ok: true, users: read_('users'), secret: read_('secret')};
@@ -208,7 +263,7 @@ function handle_(r) {
     }
     case 'uploadDone': {
       need_(u, 'lessons');
-      const f = DriveApp.getFileById(r.fileId);
+      const f = ownFile_(r.fileId);
       f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       return {ok: true, id: f.getId(), size: f.getSize()};
     }

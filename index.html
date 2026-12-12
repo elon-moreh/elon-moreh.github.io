@@ -336,6 +336,8 @@ const TZ = 'Asia/Jerusalem';
 const LOC = H ? new H.Location(32.2347, 35.3399, true, TZ, 'Alon Moreh', 'IL') : null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// קישורים שהוזנו בעריכה: רק https/http, כדי שקישור לא יוכל להריץ קוד
+const url = u => /^https?:\/\//i.test(String(u || '').trim()) ? esc(String(u).trim()) : '#';
 const strip = s => String(s).replace(/[֑-ׇ]/g, '');
 const pad = n => String(n).padStart(2, '0');
 const key = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -433,7 +435,8 @@ function events(d) {
 function dayType(d) {
   const ev = events(d), F = H ? H.flags : {};
   if (d.getDay() === 6 || ev.some(e => e.f & F.CHAG)) return 'shabbat';
-  if (d.getDay() === 5 || ev.some(e => (e.f & F.EREV) && (e.f & F.LIGHT_CANDLES))) return 'erev';
+  // ערב חג: כל יום עם הדלקת נרות (כולל הושענא רבה ושביעי של פסח, שאין להם סימון "ערב")
+  if (d.getDay() === 5 || ev.some(e => e.f & F.LIGHT_CANDLES)) return 'erev';
   return 'chol';
 }
 const DT = {chol:'סדר יום חול', erev:'ערב שבת / ערב חג', shabbat:'שבת קודש / יום טוב'};
@@ -555,7 +558,7 @@ function contact(n, p) {
     <a class="ic wa" href="${waL(p)}" target="_blank" rel="noopener" aria-label="וואטסאפ אל ${esc(n)}">${I.wa}</a>
     <button class="ic" data-a="share" data-n="${esc(n)}" data-p="${esc(p)}" aria-label="שיתוף איש הקשר">${I.share}</button></div></div>`;
 }
-const editBtn = (act, id, label = 'עריכה') => `<button class="btn sm ghost" data-a="${act}" data-id="${esc(id)}">${I.edit}${label}</button>`;
+const editBtn = (act, id, label = 'עריכה') => `<button class="btn sm ghost" data-a="${esc(act)}" data-id="${esc(id)}">${I.edit}${label}</button>`;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
 
 /* ---------- כותרת וניווט ---------- */
@@ -595,9 +598,9 @@ function renderToday() {
   const shw = addDays(ws, 6), pw = events(shw).find(e => e.parsha);
   const wlabel = pw ? 'שבוע ' + pw.t : esc(hDate(ws).split(' ').slice(0, 2).join(' ')) + ' – ' + esc(hDate(shw).split(' ').slice(0, 2).join(' '));
   const wnav = `<div class="wnav"><button class="iconbtn" data-a="wk" data-d="-7" aria-label="השבוע הקודם">${I.prev}</button>
-    <div class="wl"><b>${esc(wlabel)}</b><span class="wbtns"><label class="btn sm pick">${I.cal}בחירת תאריך<input type="date" id="tdate" value="${key(d)}" aria-label="בחירת תאריך"></label>${isT ? '' : '<button class="btn sm" data-a="tday" data-k="' + key(t) + '">היום</button>'}</span></div>
+    <div class="wl"><b>${esc(wlabel)}</b><span class="wbtns"><label class="btn sm pick">${I.cal}בחירת תאריך<input type="date" id="tdate" value="${esc(key(d))}" aria-label="בחירת תאריך"></label>${isT ? '' : '<button class="btn sm" data-a="tday" data-k="' + key(t) + '">היום</button>'}</span></div>
     <button class="iconbtn" data-a="wk" data-d="7" aria-label="השבוע הבא">${I.next}</button></div>`;
-  const week = wnav + `<div class="wk" role="group" aria-label="ימי השבוע">${Array.from({length:7}, (_, i) => { const g = addDays(ws, i); return `<button data-a="tday" data-k="${key(g)}" class="${key(g) === key(d) ? 'on' : ''} ${key(g) === key(t) ? 'td' : ''} ${i === 6 ? 'sh' : ''}" aria-label="${esc(hDate(g))}">${DOWS[i]}<b>${hDay(g)}</b></button>`; }).join('')}</div>`;
+  const week = wnav + `<div class="wk" role="group" aria-label="ימי השבוע">${Array.from({length:7}, (_, i) => { const g = addDays(ws, i); return `<button data-a="tday" data-k="${esc(key(g))}" class="${key(g) === key(d) ? 'on' : ''} ${key(g) === key(t) ? 'td' : ''} ${i === 6 ? 'sh' : ''}" aria-label="${esc(hDate(g))}">${DOWS[i]}<b>${hDay(g)}</b></button>`; }).join('')}</div>`;
   const ev = events(d);
   const evs = ev.length ? `<div class="evs">${ev.map(e => `<span class="chip ${e.parsha || (H && e.f & H.flags.CHAG) ? 'acc' : ''}">${esc(e.t)}</span>`).join('')}</div>` : '';
   const ann = S.ann.filter(Boolean);
@@ -607,7 +610,7 @@ function renderToday() {
   const pl = `<div class="blk"><h4>${isT ? 'תפילות היום' : 'תפילות'}<a href="#luach" data-go="shul">כל בתי הכנסת ›</a></h4>${notes}<div class="card list2">${show.map(p => `<div class="it ${isT && p.m < nowM ? 'past' : ''}"><span class="tm">${esc(p.tm)}</span><span class="n">${esc(p.n)}<small>${esc(p.shul.name)}${p.rel ? ' · ' + esc(p.rel) : ''}</small></span></div>`).join('') || `<div class="empty">${S.shuls.length ? (isT ? 'אין עוד תפילות היום' : 'לא הוזנו תפילות ליום זה') : 'הנתונים נטענים…'}</div>`}</div></div>`;
   const ls2 = lessonsOn(d).filter(l => !isT || toMin(l.time) >= nowM - 60);
   const recs = S.recs.filter(r => r.date === key(d));
-  const lh = `<div class="blk"><h4>${isT ? 'שיעורים היום' : 'שיעורים'}<a href="#luach">לוח חודשי ›</a></h4><div class="card list2">${ls2.map(l => { const rec = S.recs.find(r => r.lessonId === l.id && r.date === key(d)); return `<div class="it"><span class="tm">${esc(l.time)}</span><span class="n">${esc(l.title)}<small>${esc(l.rabbi)}${l.place ? ' · ' + esc(l.place) : ''}</small></span>${rec ? `<button class="btn sm pri" data-a="openRec" data-id="${esc(rec.id)}">${I.play}</button>` : (d < t && can('lessons') ? `<button class="btn sm" data-a="upload" data-lesson="${esc(l.id)}" data-k="${key(d)}" aria-label="העלאת הקלטה">${I.up}</button>` : '')}</div>`; }).join('')}${recs.filter(r => !ls2.some(l => l.id === r.lessonId)).map(r => `<div class="it"><span class="tm">${I.play}</span><span class="n">${esc(r.title)}<small>${esc(r.rabbi)}</small></span><button class="btn sm pri" data-a="openRec" data-id="${esc(r.id)}">להקלטה</button></div>`).join('') || (ls2.length ? '' : `<div class="empty">${isT ? 'אין עוד שיעורים היום' : 'אין שיעורים קבועים ביום זה'}</div>`)}</div>
+  const lh = `<div class="blk"><h4>${isT ? 'שיעורים היום' : 'שיעורים'}<a href="#luach">לוח חודשי ›</a></h4><div class="card list2">${ls2.map(l => { const rec = S.recs.find(r => r.lessonId === l.id && r.date === key(d)); return `<div class="it"><span class="tm">${esc(l.time)}</span><span class="n">${esc(l.title)}<small>${esc(l.rabbi)}${l.place ? ' · ' + esc(l.place) : ''}</small></span>${rec ? `<button class="btn sm pri" data-a="openRec" data-id="${esc(rec.id)}">${I.play}</button>` : (d < t && can('lessons') ? `<button class="btn sm" data-a="upload" data-lesson="${esc(l.id)}" data-k="${esc(key(d))}" aria-label="העלאת הקלטה">${I.up}</button>` : '')}</div>`; }).join('')}${recs.filter(r => !ls2.some(l => l.id === r.lessonId)).map(r => `<div class="it"><span class="tm">${I.play}</span><span class="n">${esc(r.title)}<small>${esc(r.rabbi)}</small></span><button class="btn sm pri" data-a="openRec" data-id="${esc(r.id)}">להקלטה</button></div>`).join('') || (ls2.length ? '' : `<div class="empty">${isT ? 'אין עוד שיעורים היום' : 'אין שיעורים קבועים ביום זה'}</div>`)}</div>
     ${can('lessons') ? `<div style="margin-top:8px"><button class="btn sm" data-a="editLesson" data-id="">${I.plus}שיעור קבוע חדש</button></div>` : ''}</div>`;
   return `<div class="tgrid"><div style="display:grid;gap:12px"><section class="card next" aria-live="polite">${card}${zm}</section>${week}${evs}${annH}</div>
     <div style="display:grid;gap:14px">${pl}${lh}</div></div>`;
@@ -628,7 +631,7 @@ function renderLuach() {
         const evt = (ev.find(e => e.parsha) || ev[0] || {}).t || '';
         const hasRec = S.recs.some(r => r.date === key(g));
         const cls = ['cell', g.getDay() === 6 && 'sh', out && 'out', key(g) === key(t) && 'today', key(g) === key(sel) && 'sel'].filter(Boolean).join(' ');
-        return `<button class="${cls}" data-a="pick" data-k="${key(g)}" aria-label="${esc(hDate(g))}"><span class="gd">${g.getDate()}</span><span class="hd">${H.gematriya(hd.getDate())}</span><span class="ev">${esc(short(evt))}</span>${hasRec ? '<i class="dot"></i>' : ''}</button>`;
+        return `<button class="${cls}" data-a="pick" data-k="${esc(key(g))}" aria-label="${esc(hDate(g))}"><span class="gd">${g.getDate()}</span><span class="hd">${H.gematriya(hd.getDate())}</span><span class="ev">${esc(short(evt))}</span>${hasRec ? '<i class="dot"></i>' : ''}</button>`;
       }).join('') + '</div>';
   } else {
     const ws = addDays(sel, -sel.getDay());
@@ -638,7 +641,7 @@ function renderLuach() {
     body = '<div class="week">' + Array.from({length:7}, (_, i) => {
       const g = addDays(ws, i), ev = events(g), ls = lessonsOn(g).length;
       const txt = ev.map(e => e.t).join(' · ');
-      return `<button class="wrow ${key(g) === key(sel) ? 'sel' : ''} ${key(g) === key(t) ? 'today' : ''}" data-a="pick" data-k="${key(g)}">
+      return `<button class="wrow ${key(g) === key(sel) ? 'sel' : ''} ${key(g) === key(t) ? 'today' : ''}" data-a="pick" data-k="${esc(key(g))}">
         <span class="d">${hDay(g)}<small>${g.getDate()}.${g.getMonth() + 1}</small></span>
         <span class="t"><b>יום ${DOW[i]}</b><span>${esc(txt || DT[dayType(g)])}</span></span>
         <span class="chip">${ls ? ls + ' שיעורים' : ''}${ls ? '' : '—'}</span></button>`;
@@ -651,7 +654,7 @@ function renderLuach() {
       <div class="calopts"><div class="seg" role="group" aria-label="תצוגה">
         <button data-a="calmode" data-m="week" aria-pressed="${st.cal === 'week'}">שבועי</button>
         <button data-a="calmode" data-m="month" aria-pressed="${st.cal === 'month'}">חודשי</button></div>
-        <button class="btn sm" data-a="pick" data-k="${key(t)}">היום</button></div>
+        <button class="btn sm" data-a="pick" data-k="${esc(key(t))}">היום</button></div>
       <div class="calbar"><button class="iconbtn" data-a="nav" data-d="-1" aria-label="הקודם">${I.prev}</button>
         <h2>${esc(title)}<small>${esc(sub)}</small></h2>
         <button class="iconbtn" data-a="nav" data-d="1" aria-label="הבא">${I.next}</button></div>
@@ -696,9 +699,15 @@ function shulPrayers(s, d, z) {
   if (has('Purim')) keys.push('purim');
   if (has("Yom HaAtzma'ut")) keys.push('atzmaut');
   if (has('Yom HaZikaron')) keys.push('atzmautEve');
-  if (has("Tish'a B'Av")) keys.push('av9');
-  if (has("Erev Tish'a B'Av")) keys.push('av9Eve');
+  if (has("Tish'a B'Av") || has("Tish'a B'Av (observed)")) keys.push('av9');
+  // כשתשעה באב נדחה, הערב שלו הוא מוצאי שבת, והערבית שם לפי לוח השבת
+  if (has("Erev Tish'a B'Av") && d.getDay() !== 6) keys.push('av9Eve');
   for (const k of keys) if (sp[k]) { if (sp[k].rep) list = list.filter(e => !e.n.startsWith(sp[k].rep)); list = list.concat(sp[k].add || []); }
+  // יום טוב שחל ביום שישי: בערב נכנסת שבת, אז אין "מוצאי שבת", ומוסיפים את מנחת ערב שבת מלוח ערב שבת
+  if (type === 'shabbat' && d.getDay() === 5) {
+    const eve = (s.sched.erev || []).filter(e => e.z === 'candle' && (!e.season || (e.season === 's') === summer));
+    list = list.filter(e => !/מוצאי/.test(e.n) && !/^ערבית/.test(e.n) && !(eve.length && /^מנחה/.test(e.n))).concat(eve);
+  }
   for (const b of activeBreaks(s, d)) list = b.only ? list.filter(e => pType(e.n) !== b.only) : [];
   return list.map(e => { const p = prayerTime(rc && e.rc ? {...e, t:e.rc} : e, z, d); if (rc && e.rc) p.rel = 'ראש חודש'; return {...p, n:e.n, ty:pType(e.n), shul:s, m:toMin(p.tm)}; })
     .sort((a, b) => (a.m < 0 ? 9999 : a.m) - (b.m < 0 ? 9999 : b.m));
@@ -713,12 +722,12 @@ function renderDay(d) {
     const pass = p => (!st.ptype || p.ty === st.ptype) && (fm < 0 || p.m >= fm) && (tmx < 0 || (p.m >= 0 && p.m <= tmx));
     const shuls = S.shuls.filter(s => !st.pshul || s.id === st.pshul);
     const filt = `<div class="pf">
-      <label>תפילה<select id="ptype"><option value="">הכול</option>${Object.entries(PT).map(([k, n]) => `<option value="${k}" ${st.ptype === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label>בית כנסת<select id="pshul"><option value="">כל בתי הכנסת</option>${S.shuls.map(s => `<option value="${s.id}" ${st.pshul === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+      <label>תפילה<select id="ptype"><option value="">הכול</option>${Object.entries(PT).map(([k, n]) => `<option value="${esc(k)}" ${st.ptype === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>בית כנסת<select id="pshul"><option value="">כל בתי הכנסת</option>${S.shuls.map(s => `<option value="${esc(s.id)}" ${st.pshul === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
       <label>משעה<input type="time" id="pfrom" value="${esc(st.pfrom)}"></label>
       <label>עד שעה<input type="time" id="pto" value="${esc(st.pto)}"></label>
       <div class="wide"><div class="seg" role="group" aria-label="סידור"><button data-a="pmode" data-m="time" aria-pressed="${st.pmode === 'time'}">לפי שעה</button><button data-a="pmode" data-m="shul" aria-pressed="${st.pmode === 'shul'}">לפי בית כנסת</button></div>
-      <label style="display:flex;align-items:center;gap:6px">תאריך<input type="date" id="pdate" value="${key(d)}" style="width:auto"></label>
+      <label style="display:flex;align-items:center;gap:6px">תאריך<input type="date" id="pdate" value="${esc(key(d))}" style="width:auto"></label>
       ${st.ptype || st.pshul || st.pfrom || st.pto ? '<button class="btn sm ghost" data-a="pclear">ניקוי סינון</button>' : ''}</div></div>`;
     let out = '';
     if (st.pmode === 'time') {
@@ -744,10 +753,10 @@ function renderDay(d) {
       const rec = S.recs.find(r => r.lessonId === l.id && r.date === k);
       return `<div class="lesson"><div class="tm">${esc(l.time)}</div><div><b>${esc(l.title)}</b><div class="m">${esc(l.rabbi)} · ${esc(l.place)}</div>
         <div class="acts"><span class="chip">${esc(l.cat)}</span>
-        ${rec ? `<button class="btn sm pri" data-a="openRec" data-id="${rec.id}">${I.play}להקלטת השיעור</button>` : past && can('lessons') ? `<button class="btn sm" data-a="upload" data-lesson="${l.id}" data-k="${k}">${I.up}העלאת ההקלטה</button>` : ''}
+        ${rec ? `<button class="btn sm pri" data-a="openRec" data-id="${esc(rec.id)}">${I.play}להקלטת השיעור</button>` : past && can('lessons') ? `<button class="btn sm" data-a="upload" data-lesson="${esc(l.id)}" data-k="${esc(k)}">${I.up}העלאת ההקלטה</button>` : ''}
         ${can('lessons') ? editBtn('editLesson', l.id) : ''}</div></div></div>`;
     }).join('') || '<div class="empty">אין שיעורים קבועים ביום זה</div>'}
-    ${extra.map(r => `<div class="lesson"><div class="tm">${I.play}</div><div><b>${esc(r.title)}</b><div class="m">${esc(r.rabbi)}</div><div class="acts"><button class="btn sm pri" data-a="openRec" data-id="${r.id}">להקלטה</button></div></div></div>`).join('')}</div>
+    ${extra.map(r => `<div class="lesson"><div class="tm">${I.play}</div><div><b>${esc(r.title)}</b><div class="m">${esc(r.rabbi)}</div><div class="acts"><button class="btn sm pri" data-a="openRec" data-id="${esc(r.id)}">להקלטה</button></div></div></div>`).join('')}</div>
     ${can('lessons') ? `<div class="editbar"><button class="btn sm" data-a="editLesson" data-id="">${I.plus}שיעור קבוע חדש</button></div>` : ''}`;
   } else {
     const hi = new Set(['netz', 'shma', 'shkia']);
@@ -756,7 +765,7 @@ function renderDay(d) {
     body = z ? `<div class="zgrid">${rows.join('')}</div><div class="note">חישוב לאלון מורה (גובה פני הים). הדלקת נרות ${S.candle} דק׳ לפני השקיעה. יש לכייל מול הלוח המקומי.</div>` : '<div class="empty">לא ניתן לחשב זמנים</div>';
   }
   return `<section class="card day" aria-live="polite"><div class="dayhead"><h2>יום ${DOW[d.getDay()]}, ${esc(hDate(d))}</h2><div class="g">${esc(gLong(d))}</div>${chips ? `<div class="chips">${chips}</div>` : ''}</div>
-    <div class="daytabs" role="group">${[['tfilot','זמני תפילות'], ['shiurim','שיעורים'], ['zmanim','זמני היום']].map(([id, n]) => `<button data-a="dtab" data-t="${id}" aria-pressed="${st.dtab === id}">${n}</button>`).join('')}</div>
+    <div class="daytabs" role="group">${[['tfilot','זמני תפילות'], ['shiurim','שיעורים'], ['zmanim','זמני היום']].map(([id, n]) => `<button data-a="dtab" data-t="${esc(id)}" aria-pressed="${st.dtab === id}">${n}</button>`).join('')}</div>
     <div class="daybody">${body}</div></section>`;
 }
 
@@ -781,7 +790,7 @@ function renderMidrash() {
       ${st.cat && (cc.subs || []).length ? `<select id="fsub" aria-label="${esc(cc.lbl || 'תת-נושא')}"><option value="">כל ה${cc.lbl === 'מסכת' ? 'מסכתות' : cc.lbl === 'ספר' ? 'ספרים' : 'נושאים'}</option>${cc.subs.map(x => `<option ${st.sub === x ? 'selected' : ''} ${usedSub.has(x) ? '' : 'disabled'}>${esc(x)}</option>`).join('')}</select>` : ''}
       <select id="fpar" aria-label="פרשה או חג"><option value="">כל הפרשות והחגים</option><optgroup label="פרשות">${opt(PARASHOT.filter(x => usedPar.has(x)), st.par)}</optgroup><optgroup label="חגים ומועדים">${opt(HAGIM.filter(x => usedPar.has(x)), st.par)}</optgroup></select>
       <select id="frabbi" aria-label="מעביר השיעור"><option value="">כל הרבנים</option>${opt(rabbis, st.rabbi)}</select>
-      <select id="fmshul" aria-label="מקום"><option value="">כל המקומות</option>${S.shuls.map(x => `<option value="${x.id}" ${st.mshul === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}${allPlaces().map(x => `<option value="p:${esc(x)}" ${st.mshul === 'p:' + x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+      <select id="fmshul" aria-label="מקום"><option value="">כל המקומות</option>${S.shuls.map(x => `<option value="${esc(x.id)}" ${st.mshul === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}${allPlaces().map(x => `<option value="p:${esc(x)}" ${st.mshul === 'p:' + x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
       <select id="fmedia" aria-label="סוג"><option value="">וידאו ושמע</option><option value="v" ${st.media === 'v' ? 'selected' : ''}>עם וידאו</option><option value="a" ${st.media === 'a' ? 'selected' : ''}>שמע בלבד</option><option value="s" ${st.media === 's' ? 'selected' : ''}>עם דף מקורות</option></select>
       <select id="fsort" aria-label="מיון"><option value="new">החדשים קודם</option><option value="old" ${st.sort === 'old' ? 'selected' : ''}>הישנים קודם</option></select>
       ${any ? '<button class="btn sm ghost" data-a="mclear">ניקוי</button>' : ''}
@@ -791,7 +800,7 @@ function renderMidrash() {
 }
 function recCard(r) {
   const d = fromKey(r.date);
-  return `<button class="card rec" data-a="openRec" data-id="${r.id}"><span class="chip">${catLine(r)}</span><h3>${esc(r.title)}</h3>
+  return `<button class="card rec" data-a="openRec" data-id="${esc(r.id)}"><span class="chip">${catLine(r)}</span><h3>${esc(r.title)}</h3>
     <div class="m">${esc(r.rabbi)} · ${esc(hDate(d))} <span class="note">(${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()})</span></div>
     ${r.par || placeOf(r) ? `<div class="m">${r.par ? (HAGIM.includes(r.par) ? esc(r.par) : 'פרשת ' + esc(r.par)) : ''}${r.par && placeOf(r) ? ' · ' : ''}${esc(placeOf(r))}</div>` : ''}
     <div class="f">${r.v ? `<span class="chip">${I.vid}וידאו</span>` : ''}${r.a ? `<span class="chip">${I.head}שמע</span>` : ''}${r.s ? `<span class="chip acc">${I.doc}מקורות</span>` : ''}<span class="note">${esc(r.dur || '')}</span></div></button>`;
@@ -823,14 +832,14 @@ const I_WAZE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const I_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 function navHtml(place) {
   const n = navOf(place); if (!n) return '';
-  return `${n.label ? `<dt>מיקום</dt><dd>${esc(n.label)}</dd>` : ''}</dl><div class="navb">${n.waze ? `<a class="btn sm" href="${esc(n.waze)}" target="_blank" rel="noopener">${I_WAZE}ניווט בוויז</a>` : ''}${n.google ? `<a class="btn sm" href="${esc(n.google)}" target="_blank" rel="noopener">${I_PIN}גוגל מפות</a>` : ''}</div><dl class="kv">`;
+  return `${n.label ? `<dt>מיקום</dt><dd>${esc(n.label)}</dd>` : ''}</dl><div class="navb">${n.waze ? `<a class="btn sm" href="${url(n.waze)}" target="_blank" rel="noopener">${I_WAZE}ניווט בוויז</a>` : ''}${n.google ? `<a class="btn sm" href="${url(n.google)}" target="_blank" rel="noopener">${I_PIN}גוגל מפות</a>` : ''}</div><dl class="kv">`;
 }
 function infoItem(g, kind) {
   return `<article class="card item ${kind === 'mik' ? 'mik' : ''}"><header><div>${g.cat ? `<span class="chip">${esc(g.cat)}</span>` : ''}<h3>${kind === 'mik' ? I.drop : ''}${esc(g.name)}</h3></div>${can('admin') ? editBtn(kind === 'mik' ? 'editMik' : 'editGemach', g.id) : ''}</header>
     ${g.desc ? `<p>${esc(g.desc)}</p>` : ''}
     <dl class="kv">${g.terms ? `<dt>כרוך ב…</dt><dd>${esc(g.terms)}</dd>` : ''}${g.hours ? `<dt>שעות</dt><dd>${esc(g.hours)}</dd>` : ''}${navHtml(g.place)}</dl>
     ${(g.contacts || []).map(c => contact(c.n, c.p)).join('')}
-    ${g.pay ? `<div style="margin-top:10px"><a class="btn acc" href="${esc(g.pay)}" target="_blank" rel="noopener">${I.pay}${kind === 'mik' ? 'תשלום' : 'תשלום / תרומה'}</a></div>` : ''}</article>`;
+    ${g.pay ? `<div style="margin-top:10px"><a class="btn acc" href="${url(g.pay)}" target="_blank" rel="noopener">${I.pay}${kind === 'mik' ? 'תשלום' : 'תשלום / תרומה'}</a></div>` : ''}</article>`;
 }
 function renderGemach() {
   const cats = [...new Set(S.gemachim.map(g => g.cat || 'שונות'))];
@@ -846,7 +855,7 @@ const MT = {men:'מקוואות גברים', women:'מקוואות נשים'};
 const mType = m => m.type || (m.id === 'women' ? 'women' : 'men');
 function renderMikvaot() {
   const grp = t => { const list = S.mikvaot.filter(m => mType(m) === t);
-    return `<section style="margin-bottom:22px"><div class="sec-h" style="margin-bottom:10px"><h3 style="font-size:22px">${MT[t]}</h3>${can('admin') ? `<button class="btn sm" data-a="editMik" data-id="" data-t="${t}">${I.plus}הוספת מקווה</button>` : ''}</div>
+    return `<section style="margin-bottom:22px"><div class="sec-h" style="margin-bottom:10px"><h3 style="font-size:22px">${MT[t]}</h3>${can('admin') ? `<button class="btn sm" data-a="editMik" data-id="" data-t="${esc(t)}">${I.plus}הוספת מקווה</button>` : ''}</div>
       <div class="mgrid">${list.map(m => infoItem(m, 'mik')).join('') || '<div class="empty card">עדיין לא הוזן מידע</div>'}</div></section>`; };
   return `<div class="sec-h"><div><h2>מקוואות</h2><p>שעות, מידע ואנשי קשר</p></div></div>${grp('men')}${grp('women')}`;
 }
@@ -869,8 +878,8 @@ function renderYad() {
       const myK = role && role.type === 'konen' ? (role.kon || ls.get('am-kon')) : null;
       const mine = !!myK && myK === kid;
       let act = '';
-      if (!kk && (can('konen'))) act = `<button class="btn sm pri" data-a="shift" data-k="${k}" data-s="${s}">השתבצות</button>`;
-      else if (kk && (mine || can('admin'))) act = `<button class="btn sm ghost" data-a="unshift" data-k="${k}" data-s="${s}">ביטול</button>`;
+      if (!kk && (can('konen'))) act = `<button class="btn sm pri" data-a="shift" data-k="${esc(k)}" data-s="${esc(s)}">השתבצות</button>`;
+      else if (kk && (mine || can('admin'))) act = `<button class="btn sm ghost" data-a="unshift" data-k="${esc(k)}" data-s="${esc(s)}">ביטול</button>`;
       return `<td><div class="slot">${kk ? `<span class="${isNow ? 'now' : ''}">${esc(kk.n)}</span>` : '<span class="free">פנוי</span>'}${act}</div></td>`;
     }).join('')}</tr>`;
   }).join('');
@@ -899,7 +908,7 @@ function renderAlphon() {
   <div class="card tools"><label class="search">${I.search}<input id="aq" type="search" placeholder="חיפוש שם, טלפון או רחוב…" value="${esc(st.aq)}" aria-label="חיפוש באלפון"></label>
   <div class="alpha" role="group" aria-label="אות ראשונה"><button data-a="al" data-l="" aria-pressed="${!st.al}" style="width:auto;padding:0 10px">הכול</button>${letters.map(l => `<button data-a="al" data-l="${esc(l)}" aria-pressed="${st.al === l}">${esc(l)}</button>`).join('')}</div></div>
   <div class="card">${list.map(p => `<div class="prow"><span class="av">${esc(p.n[0])}</span><div class="who"><b>${esc(p.n)}</b><span class="ph">${esc(p.p)}</span><span>${esc(p.a)}</span></div>
-    <div class="acts3"><a class="ic call" href="tel:${telD(p.p)}" aria-label="חיוג">${I.phone}</a><a class="ic wa" href="${waL(p.p)}" target="_blank" rel="noopener" aria-label="וואטסאפ">${I.wa}</a><button class="ic" data-a="share" data-n="${esc(p.n)}" data-p="${esc(p.p)}" aria-label="שיתוף">${I.share}</button>${can('admin') ? `<button class="ic" data-a="editPerson" data-id="${p.id}" aria-label="עריכה">${I.edit}</button>` : ''}</div></div>`).join('') || '<div class="empty">לא נמצאו תוצאות</div>'}</div>`}`;
+    <div class="acts3"><a class="ic call" href="tel:${telD(p.p)}" aria-label="חיוג">${I.phone}</a><a class="ic wa" href="${waL(p.p)}" target="_blank" rel="noopener" aria-label="וואטסאפ">${I.wa}</a><button class="ic" data-a="share" data-n="${esc(p.n)}" data-p="${esc(p.p)}" aria-label="שיתוף">${I.share}</button>${can('admin') ? `<button class="ic" data-a="editPerson" data-id="${esc(p.id)}" aria-label="עריכה">${I.edit}</button>` : ''}</div></div>`).join('') || '<div class="empty">לא נמצאו תוצאות</div>'}</div>`}`;
 }
 
 /* ---------- רינדור ראשי ---------- */
@@ -953,14 +962,14 @@ function editShul(id) {
   const s = S.shuls.find(x => x.id === id), k = key(st.sel);
   const work = JSON.parse(JSON.stringify(s.sched));
   const brks = JSON.parse(JSON.stringify(s.breaks || []));
-  const rowH = (type, e, i) => `<div class="srow" data-type="${type}" data-i="${i}"><input value="${esc(e.n)}" data-f="n" aria-label="שם התפילה">
+  const rowH = (type, e, i) => `<div class="srow" data-type="${esc(type)}" data-i="${esc(i)}"><input value="${esc(e.n)}" data-f="n" aria-label="שם התפילה">
     <div class="tsel"><select data-f="mode" aria-label="סוג זמן"><option value="fix" ${e.t ? 'selected' : ''}>שעה</option><option value="rel" ${e.z ? 'selected' : ''}>יחסי</option>${s.table ? `<option value="tb" ${e.tb ? 'selected' : ''}>לוח שבועי</option>` : ''}</select>
-    ${e.tb ? `<select data-f="tb" aria-label="עמודה"><option value="m" ${e.tb === 'm' ? 'selected' : ''}>מנחה</option><option value="a" ${e.tb === 'a' ? 'selected' : ''}>ערבית</option><option value="s" ${e.tb === 's' ? 'selected' : ''}>מנחה בשבת</option></select>` : e.t ? `<input type="time" value="${esc(e.t)}" data-f="t" aria-label="שעה">${e.season ? `<span class="chip">${e.season === 's' ? 'קיץ' : 'חורף'}</span>` : ''}` : `<select data-f="z" aria-label="ביחס ל">${Object.entries(REL).map(([z, n]) => `<option value="${z}" ${e.z === z ? 'selected' : ''}>${n}</option>`).join('')}</select><input type="number" value="${+e.o || 0}" data-f="o" style="max-width:72px" aria-label="דקות (מינוס = לפני)">`}</div>
+    ${e.tb ? `<select data-f="tb" aria-label="עמודה"><option value="m" ${e.tb === 'm' ? 'selected' : ''}>מנחה</option><option value="a" ${e.tb === 'a' ? 'selected' : ''}>ערבית</option><option value="s" ${e.tb === 's' ? 'selected' : ''}>מנחה בשבת</option></select>` : e.t ? `<input type="time" value="${esc(e.t)}" data-f="t" aria-label="שעה">${e.season ? `<span class="chip">${e.season === 's' ? 'קיץ' : 'חורף'}</span>` : ''}` : `<select data-f="z" aria-label="ביחס ל">${Object.entries(REL).map(([z, n]) => `<option value="${esc(z)}" ${e.z === z ? 'selected' : ''}>${n}</option>`).join('')}</select><input type="number" value="${esc(+e.o || 0)}" data-f="o" style="max-width:72px" aria-label="דקות (מינוס = לפני)">`}</div>
     <button type="button" class="ic" data-f="del" aria-label="מחיקה">${I.x}</button></div>`;
-  const dSel = (f, v) => `<select data-b="${f}" aria-label="יום">${Array.from({length:30}, (_, i) => `<option value="${i + 1}" ${+v === i + 1 ? 'selected' : ''}>${H ? H.gematriya(i + 1) : i + 1}</option>`).join('')}</select>`;
-  const mSel = (f, v) => `<select data-b="${f}" aria-label="חודש">${HM_ORDER.map(m => `<option value="${m}" ${+v === m ? 'selected' : ''}>${HM_NAME[m]}</option>`).join('')}</select>`;
-  const brH = (b, i) => `<div class="brow" data-i="${i}"><div class="r1"><input data-b="name" value="${esc(b.name || '')}" placeholder="למשל: בין הזמנים – קיץ" aria-label="שם התקופה"><button type="button" class="ic" data-b="del" aria-label="מחיקה">${I.x}</button></div>
-    <div class="r2"><select data-b="only" aria-label="מה מבוטל">${Object.entries(BR_SCOPE).map(([k2, n]) => `<option value="${k2}" ${(b.only || '') === k2 ? 'selected' : ''}>אין ${n === 'כל התפילות' ? 'מניינים בכלל' : 'מניין ' + n}</option>`).join('')}</select>
+  const dSel = (f, v) => `<select data-b="${esc(f)}" aria-label="יום">${Array.from({length:30}, (_, i) => `<option value="${esc(i + 1)}" ${+v === i + 1 ? 'selected' : ''}>${H ? H.gematriya(i + 1) : i + 1}</option>`).join('')}</select>`;
+  const mSel = (f, v) => `<select data-b="${esc(f)}" aria-label="חודש">${HM_ORDER.map(m => `<option value="${esc(m)}" ${+v === m ? 'selected' : ''}>${HM_NAME[m]}</option>`).join('')}</select>`;
+  const brH = (b, i) => `<div class="brow" data-i="${esc(i)}"><div class="r1"><input data-b="name" value="${esc(b.name || '')}" placeholder="למשל: בין הזמנים – קיץ" aria-label="שם התקופה"><button type="button" class="ic" data-b="del" aria-label="מחיקה">${I.x}</button></div>
+    <div class="r2"><select data-b="only" aria-label="מה מבוטל">${Object.entries(BR_SCOPE).map(([k2, n]) => `<option value="${esc(k2)}" ${(b.only || '') === k2 ? 'selected' : ''}>אין ${n === 'כל התפילות' ? 'מניינים בכלל' : 'מניין ' + n}</option>`).join('')}</select>
     <select data-b="kind" aria-label="סוג תאריך"><option value="heb" ${b.kind !== 'greg' ? 'selected' : ''}>כל שנה (תאריך עברי)</option><option value="greg" ${b.kind === 'greg' ? 'selected' : ''}>תאריכים לועזיים</option></select></div>
     <div class="r3">${b.kind === 'greg' ? `<label>מ-<input type="date" data-b="from" value="${esc(b.from || '')}"></label><label>עד<input type="date" data-b="to" value="${esc(b.to || '')}"></label>`
       : `<span>מ-</span>${dSel('fd', b.fd)}${mSel('fm', b.fm)}<span>עד</span>${dSel('td', b.td)}${mSel('tm', b.tm)}`}</div></div>`;
@@ -968,7 +977,7 @@ function editShul(id) {
   const grabB = el => el.querySelectorAll('.brow').forEach(r => { const b = brks[+r.dataset.i]; r.querySelectorAll('[data-b]').forEach(x => { const f = x.dataset.b; if (f !== 'del') b[f] = x.value; }); });
   const draw = el => {
     drawB(el);
-    el.querySelector('#sch').innerHTML = Object.keys(DT).map(type => `<h3>${DT[type]}</h3>${work[type].map((e, i) => rowH(type, e, i)).join('')}<button type="button" class="btn sm" data-f="add" data-type="${type}">${I.plus}הוספת תפילה</button>`).join('');
+    el.querySelector('#sch').innerHTML = Object.keys(DT).map(type => `<h3>${DT[type]}</h3>${work[type].map((e, i) => rowH(type, e, i)).join('')}<button type="button" class="btn sm" data-f="add" data-type="${esc(type)}">${I.plus}הוספת תפילה</button>`).join('');
   };
   modal('עריכת זמנים – ' + s.name, `<div class="form sched"><p class="hint" style="margin:0">זמן „יחסי” מתעדכן לבד כל יום (למשל: מנחה 15 דקות לפני השקיעה). מספר שלילי = לפני.</p><div id="sch"></div>
     <h3>תקופות בלי מניין</h3><p class="hint" style="margin:0 0 6px">בין הזמנים, חופשות וכדומה. בתקופות האלה התפילות שסומנו לא יופיעו באפליקציה.</p><div id="brk"></div>
@@ -993,7 +1002,7 @@ function editShul(id) {
 
 function editRtTable() {
   modal('לוח שבועי – רחמי תרצה', `<div class="form"><p class="hint" style="margin:0">הזמנים חלים על השבוע שלפני הפרשה. בימי צום – לפי שורת הצום.</p>
-    <div class="tblgrid"><b>שבוע שלפני</b><b>מנחה</b><b>ערבית</b><b>מנחה בשבת</b>${S.rtTable.map((r, i) => `<span>${esc(r[0])}</span>${[1, 2, 3].map(j => `<input data-r="${i}" data-c="${j}" value="${esc(r[j])}" inputmode="numeric" dir="ltr" aria-label="${esc(r[0])}">`).join('')}`).join('')}</div>
+    <div class="tblgrid"><b>שבוע שלפני</b><b>מנחה</b><b>ערבית</b><b>מנחה בשבת</b>${S.rtTable.map((r, i) => `<span>${esc(r[0])}</span>${[1, 2, 3].map(j => `<input data-r="${esc(i)}" data-c="${esc(j)}" value="${esc(r[j])}" inputmode="numeric" dir="ltr" aria-label="${esc(r[0])}">`).join('')}`).join('')}</div>
     <div class="mfoot"><span></span><div class="r"><button class="btn" data-a="close">ביטול</button><button class="btn pri" id="rts">שמירה</button></div></div></div>`, el => {
     el.querySelector('#rts').onclick = () => { el.querySelectorAll('[data-r]').forEach(i => { S.rtTable[+i.dataset.r][+i.dataset.c] = i.value.trim(); }); closeModal(); commit('saveRtTable', {table:S.rtTable}, 'הלוח השבועי עודכן'); };
   });
@@ -1031,7 +1040,7 @@ function uploadModal(lessonId, k) {
     <label><span id="subl">נושא משנה (לא חובה)</span><input name="sub" list="subl2" placeholder="בחירה מהרשימה או הקלדה חופשית"><datalist id="subl2"></datalist></label>
     <div class="row"><label>תאריך השיעור<input name="date" type="date" required value="${esc(d0)}"><span class="hint">אפשר גם תאריך מהעבר</span></label>
     <label>פרשה / חג<select name="par"><option value="">—</option><optgroup label="פרשות">${PARASHOT.map(x => `<option>${x}</option>`).join('')}</optgroup><optgroup label="חגים ומועדים">${HAGIM.map(x => `<option>${x}</option>`).join('')}</optgroup></select><span class="hint">נבחר אוטומטית לפי התאריך – אפשר לשנות</span></label></div>
-    <label>מקום השיעור<select name="shul"><option value="">—</option><optgroup label="בתי כנסת">${S.shuls.map(x => `<option value="${x.id}" ${shulOf === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>${allPlaces().length ? `<optgroup label="מקומות נוספים">${allPlaces().map(x => `<option value="p:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>` : ''}<option value="__new">+ מקום חדש…</option></select></label>
+    <label>מקום השיעור<select name="shul"><option value="">—</option><optgroup label="בתי כנסת">${S.shuls.map(x => `<option value="${esc(x.id)}" ${shulOf === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>${allPlaces().length ? `<optgroup label="מקומות נוספים">${allPlaces().map(x => `<option value="p:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>` : ''}<option value="__new">+ מקום חדש…</option></select></label>
     <label id="npw" hidden>שם המקום<input name="newplace" placeholder="למשל: אולם הישוב, בית משפחת כהן"></label>
     <div class="drop"><b>${I.vid} קובץ וידאו או שמע</b><input type="file" name="media" accept="video/*,audio/*"><span class="hint" id="msz">הווידאו יוקטן ויופק ממנו קובץ שמע – כאן במכשיר, בלי שירות חיצוני</span></div>
     <div class="drop"><b>${I.doc} דף מקורות (לא חובה)</b><input type="file" name="src" accept="application/pdf,image/*"></div>
@@ -1121,7 +1130,7 @@ function openRec(id) {
 async function loadPriv() { try { PRIV = await api('getPrivate', {}); S.users = PRIV.users || []; S.alCode = (PRIV.secret || {}).alCode || ''; } catch (e) { toast(e.message); } }
 function loginModal() {
   if (role) {
-    const draw = () => modal('מחובר: ' + role.name, `<div class="form">${can('admin') ? `<label>הדלקת נרות – דקות לפני השקיעה<input type="number" id="cm" value="${S.candle}" min="10" max="60"></label>
+    const draw = () => modal('מחובר: ' + role.name, `<div class="form">${can('admin') ? `<label>הדלקת נרות – דקות לפני השקיעה<input type="number" id="cm" value="${esc(S.candle)}" min="10" max="60"></label>
       <label>קטגוריות שיעורים<textarea id="cats" style="min-height:140px">${esc(S.cats.map(c => c.n + ((c.subs || []).length ? ' (' + (c.lbl || 'תת-נושא') + '): ' + c.subs.join(', ') : '')).join('\n'))}</textarea><span class="hint">כל קטגוריה בשורה נפרדת. לחלוקה פנימית: שם (כותרת): פריט, פריט</span></label>
       <label>קוד הכניסה לאלפון<input id="alc" value="${esc(S.alCode)}" inputmode="numeric" dir="ltr"></label>
       <div><b>עורכים ומנהלים</b><div id="eds" class="edl">${S.users.map(u => `<div class="ct"><div class="who"><b>${esc(u.name)}</b><span class="ph">${esc(ROLES[u.type])}${u.shul ? ' · ' + esc(shulName(u.shul)) : ''} · קוד ${esc(u.code)}</span></div><button class="btn sm ghost" data-u="${esc(u.id)}">${I.edit}עריכה</button></div>`).join('')}
@@ -1216,15 +1225,17 @@ const A = {
       l || {days:[st.sel.getDay()], time:'20:30'}, o => commit('saveLesson', {item:{...(l || {id:uid()}), ...o}}), l && (() => commit('delLesson', {id:l.id}, 'נמחק'))); },
   editGemach: b => { const g = S.gemachim.find(x => x.id === b.dataset.id);
     formModal(g ? 'עריכת גמ״ח' : 'גמ״ח חדש', [{k:'name', l:'שם הגמ״ח', r:1}, {k:'cat', l:'קטגוריה', h:'למשל: רפואה, כספים, שמחות. קטגוריה חדשה נוצרת אוטומטית'}, {k:'desc', l:'פרטים', t:'textarea'}, {k:'terms', l:'כרוך ב…', h:'למשל: חינם, החזרה בתום השימוש, תשלום סמלי'}, {k:'hours', l:'שעות פעילות'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'pay', l:'קישור לתשלום / תרומה', t:'url', h:'לדוגמה: קישור לביט, PayBox או לעמוד תרומות'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
-      g || {}, async o => { o.place = await expandPlace(o.place); if (g) Object.assign(g, o); else S.gemachim.push({id:uid(), ...o}); return commit('saveKey', {key:'gemachim', value:S.gemachim}); }, g && (() => { S.gemachim = S.gemachim.filter(x => x !== g); return commit('saveKey', {key:'gemachim', value:S.gemachim}, 'נמחק'); })); },
+      g || {}, async o => { o.place = await expandPlace(o.place); const cg = g && S.gemachim.find(x => x.id === g.id); if (cg) Object.assign(cg, o); else S.gemachim.push({id:g ? g.id : uid(), ...o}); return commit('saveKey', {key:'gemachim', value:S.gemachim}); }, g && (() => { S.gemachim = S.gemachim.filter(x => x.id !== g.id); return commit('saveKey', {key:'gemachim', value:S.gemachim}, 'נמחק'); })); },
   editMik: b => { const m = S.mikvaot.find(x => x.id === b.dataset.id);
     formModal(m ? 'עריכה – ' + m.name : 'מקווה חדש', [{k:'name', l:'שם המקווה', r:1}, {k:'type', l:'סוג', t:'select', o:[['men', 'גברים'], ['women', 'נשים']]}, {k:'desc', l:'מידע', t:'textarea'}, {k:'hours', l:'שעות'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'pay', l:'קישור לתשלום', t:'url'}, {k:'contacts', l:'אנשי קשר', t:'contacts'}],
-      m ? {...m, type:mType(m)} : {type:b.dataset.t || 'men'}, async o => { o.place = await expandPlace(o.place); if (m) Object.assign(m, o); else S.mikvaot.push({id:uid(), ...o}); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}); },
-      m && (() => { S.mikvaot = S.mikvaot.filter(x => x !== m); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}, 'נמחק'); })); },
+      m ? {...m, type:mType(m)} : {type:b.dataset.t || 'men'}, async o => { o.place = await expandPlace(o.place); const cm = m && S.mikvaot.find(x => x.id === m.id); if (cm) Object.assign(cm, o); else S.mikvaot.push({id:m ? m.id : uid(), ...o}); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}); },
+      m && (() => { S.mikvaot = S.mikvaot.filter(x => x.id !== m.id); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}, 'נמחק'); })); },
   editYad: () => formModal('פרטי סניף יד שרה', [{k:'s0', l:'תחילת משמרת בוקר', t:'time'}, {k:'s1', l:'תחילת משמרת אחר הצהריים', t:'time'}, {k:'s2', l:'תחילת שעות החירום', t:'time', h:'שעות החירום נמשכות עד תחילת משמרת הבוקר'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'hours', l:'שעות'}, {k:'items', l:'ציוד', t:'textarea'}, {k:'kon', l:'כוננים', t:'contacts'}],
-      {...S.yad.info, kon:S.yad.kon, s0:S.yad.slots[0].from, s1:S.yad.slots[1].from, s2:S.yad.slots[2].from}, async o => { o.place = await expandPlace(o.place); const {kon, s0, s1, s2, ...info} = o; [s0, s1, s2].forEach((v, i) => { if (v) S.yad.slots[i].from = v; }); S.yad.info = info; S.yad.kon = kon.map((k, i) => ({id:(S.yad.kon.find(x => x.n === k.n) || {}).id || 'k' + uid(), ...k})); return commit('saveKey', {key:'yad', value:S.yad}); }),
+      {...S.yad.info, kon:S.yad.kon, s0:S.yad.slots[0].from, s1:S.yad.slots[1].from, s2:S.yad.slots[2].from}, async o => { o.place = await expandPlace(o.place); const {kon, s0, s1, s2, ...info} = o; [s0, s1, s2].forEach((v, i) => { if (v) S.yad.slots[i].from = v; }); S.yad.info = info; S.yad.kon = kon.map((k, i) => ({id:(S.yad.kon.find(x => x.n === k.n) || S.yad.kon.find(x => x.p && x.p === k.p) || {}).id || 'k' + uid(), ...k})); return commit('saveKey', {key:'yad', value:S.yad}); }),
   editPerson: b => { const p = S.people.find(x => x.id === b.dataset.id);
-    formModal(p ? 'עריכת רשומה' : 'רשומה חדשה באלפון', [{k:'n', l:'שם (משפחה ושם פרטי)', r:1}, {k:'p', l:'טלפון', t:'tel', r:1}, {k:'a', l:'כתובת / שכונה'}], p || {}, o => { if (p) Object.assign(p, o); else S.people.push({id:uid(), ...o}); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}); }, p && (() => { S.people = S.people.filter(x => x !== p); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}, 'נמחק'); })); },
+    // לפני כל שמירה טוענים את האלפון מהשרת, כדי לא לשמור רשימה ישנה או ריקה על הרשימה האמיתית
+    const fresh = async () => { if (await loadPeople(null, true)) return true; toast('האלפון לא נטען מהשרת, ולכן השינוי לא נשמר. בדקו את החיבור ונסו שוב'); return false; };
+    formModal(p ? 'עריכת רשומה' : 'רשומה חדשה באלפון', [{k:'n', l:'שם (משפחה ושם פרטי)', r:1}, {k:'p', l:'טלפון', t:'tel', r:1}, {k:'a', l:'כתובת / שכונה'}], p || {}, async o => { if (!(await fresh())) return; const cur = p && S.people.find(x => x.id === p.id); if (p && !cur) { toast('הרשומה נמחקה בינתיים'); return; } if (cur) Object.assign(cur, o); else S.people.push({id:uid(), ...o}); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}); }, p && (async () => { if (!(await fresh())) return; S.people = S.people.filter(x => x.id !== p.id); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}, 'נמחק'); })); },
   editEmerg: () => formModal('טלפונים חשובים', [{k:'list', l:'טלפונים', t:'contacts'}], {list:S.emergency}, o => commit('saveKey', {key:'emergency', value:o.list}))
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { if (b.tagName === 'BUTTON' || b.dataset.a === 'ovClose') f(b, e); } });
@@ -1237,10 +1248,10 @@ document.addEventListener('change', e => {
   if (e.target.id === 'tdate') { if (e.target.value) { st.sel = fromKey(e.target.value); render(); } return; }
   if (e.target.id === 'pdate') { if (e.target.value) { st.sel = fromKey(e.target.value); render(); } return; }
   const m = {fsub:'sub', fpar:'par', fmshul:'mshul', frabbi:'rabbi', fmedia:'media', fsort:'sort', ptype:'ptype', pshul:'pshul', pfrom:'pfrom', pto:'pto'}[e.target.id]; if (m) { st[m] = e.target.value; render(); } });
-async function loadPeople(code) {
+async function loadPeople(code, strict) {
   const c = code || ls.get('am-al') || (role && role.code); if (!c) return false;
-  try { const j = await api('alphon', {code:c}); S.people = j.people || []; ls.set('am-people', S.people); ls.set('am-al', c); alOpen = true; if (st.view === 'alphon' && !document.querySelector('.ov')) render(); return true; }
-  catch (e) { if (e.message === 'Failed to fetch') return alOpen; if (!code) { ls.del('am-al'); ls.del('am-people'); alOpen = false; S.people = []; } return false; }
+  try { const j = await api('alphon', {code:c}); if (!Array.isArray(j.people)) return false; S.people = j.people; ls.set('am-people', S.people); ls.set('am-al', c); alOpen = true; if (st.view === 'alphon' && !document.querySelector('.ov')) render(); return true; }
+  catch (e) { if (e.message === 'Failed to fetch' || strict) return strict ? false : alOpen; if (!code) { ls.del('am-al'); ls.del('am-people'); alOpen = false; S.people = []; } return false; }
 }
 document.addEventListener('submit', async e => { if (e.target.id !== 'alf') return; e.preventDefault();
   const btn = e.target.querySelector('.btn'); btn.disabled = true;
