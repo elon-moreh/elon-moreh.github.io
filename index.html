@@ -907,7 +907,7 @@ function renderAlphon() {
   const qd = q.replace(/\D/g, '');
   const list = S.people.filter(p => (!st.al || p.n[0] === st.al) && (!q || [p.n, p.a, p.home, ...cOf(p).map(c => c.n + ' ' + c.p)].join(' ').includes(q) || (qd.length >= 3 && [p.home, ...cOf(p).map(c => c.p)].some(x => String(x || '').replace(/\D/g, '').includes(qd))))).sort((a, b) => a.n.localeCompare(b.n, 'he'));
   const shown = list.slice(0, st.alim || 60);
-  return `<div class="sec-h"><div><h2>אלפון הישוב</h2><p>${S.people.length} רשומות</p></div>${can('admin') ? `<button class="btn pri" data-a="editPerson" data-id="">${I.plus}הוספה</button>` : ''}</div>
+  return `<div class="sec-h"><div><h2>אלפון הישוב</h2><p>${S.people.length} רשומות</p></div>${can('admin') ? `<div style="display:flex;gap:6px"><label class="btn ghost" title="ייבוא אלפון מקובץ">ייבוא<input type="file" id="alimp" accept=".json,application/json" hidden></label><button class="btn pri" data-a="editPerson" data-id="">${I.plus}הוספה</button></div>` : ''}</div>
   ${S.emergency.length || can('admin') ? `<h3 style="font-size:19px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">טלפונים חשובים${can('admin') ? `<button class="btn sm ghost" data-a="editEmerg">${I.edit}עריכה</button>` : ''}</h3>
   <div class="emerg">${S.emergency.map(e => contact(e.n, e.p)).join('')}</div>` : ''}
   ${!alOpen && !role ? `<form class="card lockcard" id="alf"><div class="lk">${I.lock}</div><h3>האלפון פתוח לתושבי הישוב</h3><p class="note">כדי לשמור על פרטיות התושבים, יש להקיש את קוד הישוב.</p>
@@ -1263,6 +1263,15 @@ async function loadPeople(code, strict) {
   try { const j = await api('alphon', {code:c}); if (!Array.isArray(j.people)) return false; S.people = j.people; ls.set('am-people', S.people); ls.set('am-al', c); alOpen = true; if (st.view === 'alphon' && !document.querySelector('.ov')) render(); return true; }
   catch (e) { if (e.message === 'Failed to fetch' || strict) return strict ? false : alOpen; if (!code) { ls.del('am-al'); ls.del('am-people'); alOpen = false; S.people = []; } return false; }
 }
+// ייבוא אלפון שלם מקובץ (למנהלים) – מחליף את הרשימה הקיימת
+document.addEventListener('change', async e => { if (e.target.id !== 'alimp') return; const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let list; try { list = JSON.parse(await f.text()); } catch { toast('הקובץ לא תקין'); return; }
+  if (!Array.isArray(list) || !list.length || !list.every(x => x && x.id && x.n)) { toast('הקובץ לא נראה כמו אלפון'); return; }
+  if (!confirm(`להחליף את האלפון (${S.people.length} רשומות) ב-${list.length} רשומות מהקובץ?`)) return;
+  const old = S.people; S.people = list; ls.set('am-people', S.people);
+  await commit('saveKey', {key:'people', value:S.people}, `נשמרו ${list.length} רשומות`);
+  if (!(await loadPeople(null, true))) { S.people = old; ls.set('am-people', old); }
+  render(); });
 document.addEventListener('submit', async e => { if (e.target.id !== 'alf') return; e.preventDefault();
   const btn = e.target.querySelector('.btn'); btn.disabled = true;
   if (!(await loadPeople(e.target.c.value.trim()))) { btn.disabled = false; toast('הקוד שגוי או שאין חיבור'); } });
