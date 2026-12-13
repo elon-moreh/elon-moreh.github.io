@@ -1188,8 +1188,8 @@ function loginModal() {
     if (can('admin')) { modal('רגע…', '<div class="empty">טוען הגדרות…</div>'); loadPriv().then(draw); } else draw();
     return;
   }
-  modal('כניסת עורכים', `<form class="form" id="lf"><p class="hint" style="margin:0">הצפייה פתוחה לכולם. כניסה נדרשת רק לגבאים, למעלי שיעורים, לכוננים ולמנהל.</p>
-    <label>קוד אישי<input name="c" inputmode="numeric" autocomplete="one-time-code" required dir="ltr"></label>
+  modal('כניסת עורכים', `<form class="form" id="lf"><p class="hint" style="margin:0">הצפייה פתוחה לכולם. כניסה נדרשת רק לגבאים, למעלי שיעורים ולמנהלים – עם הקוד שקיבלתם.</p>
+    <label>קוד כניסה<input name="c" inputmode="numeric" autocomplete="one-time-code" required dir="ltr"></label>
     <div class="mfoot"><span></span><div class="r"><button type="button" class="btn" data-a="close">ביטול</button><button class="btn pri">כניסה</button></div></div></form>`, el => {
     el.querySelector('#lf').addEventListener('submit', async e => { e.preventDefault(); const c = e.target.c.value.trim(), btn = e.target.querySelector('.btn.pri'); btn.disabled = true;
       try { const j = await api('login', {code:c}); role = {...j.user, code:c}; ls.set('am-role', role); closeModal(); render(); toast('שלום, ' + role.name); }
