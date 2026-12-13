@@ -45,17 +45,26 @@ function rowOf_(k) {
   for (let i = 0; i < keys.length; i++) if (keys[i][0] === k) return i + 2;
   return -1;
 }
+/* קריאה וכתיבה – נתונים גדולים מתחלקים לכמה שורות (מפתח#1, מפתח#2...) */
+function rawRead_(k) { const r = rowOf_(k); return r < 0 ? null : String(sheet_().getRange(r, 2).getValue()); }
+function rawWrite_(k, txt) {
+  const sh = sheet_(); let r = rowOf_(k);
+  if (r < 0) { r = sh.getLastRow() + 1; sh.getRange(r, 1).setValue(k); }
+  sh.getRange(r, 2).setNumberFormat('@');
+  sh.getRange(r, 2, 1, 2).setValues([[txt, new Date()]]);
+}
 function read_(k) {
-  const r = rowOf_(k); if (r < 0) return null;
-  const v = sheet_().getRange(r, 2).getValue();
-  try { return JSON.parse(v); } catch (e) { return null; }
+  const v = rawRead_(k); if (v === null || v === '') return null;
+  let o; try { o = JSON.parse(v); } catch (e) { return null; }
+  if (o && o.__chunks) { let s = ''; for (let i = 1; i <= o.__chunks; i++) s += rawRead_(k + '#' + i) || ''; try { return JSON.parse(s); } catch (e) { return null; } }
+  return o;
 }
 function write_(k, val) {
-  const sh = sheet_(), json = JSON.stringify(val);
-  if (json.length > 49000) throw new Error('הנתונים גדולים מדי לתא אחד: ' + k);
-  let r = rowOf_(k);
-  if (r < 0) { r = sh.getLastRow() + 1; sh.getRange(r, 1).setValue(k); }
-  sh.getRange(r, 2, 1, 2).setValues([[json, new Date()]]);
+  const json = JSON.stringify(val), CH = 40000, parts = [];
+  for (let i = 0; i < json.length; i += CH) parts.push(json.slice(i, i + CH));
+  if (parts.length <= 1) rawWrite_(k, json);
+  else { parts.forEach((p, i) => rawWrite_(k + '#' + (i + 1), p)); rawWrite_(k, JSON.stringify({__chunks: parts.length})); }
+  for (let i = Math.max(parts.length, 1) + (parts.length <= 1 ? 0 : 1); i < 50; i++) { const r = rowOf_(k + '#' + i); if (r < 0) break; sheet_().getRange(r, 2).setValue(''); }
 }
 /* שיעורים מוקלטים – שורה לכל שיעור בגיליון recs, כדי שלא תהיה מגבלת גודל */
 function recSheet_() {

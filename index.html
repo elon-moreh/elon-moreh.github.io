@@ -168,6 +168,10 @@ main{padding:18px 0 10px}
 .kv dt{color:var(--mute)}.kv:empty{display:none}
 .ghead{font-size:20px;margin:18px 4px 10px;display:flex;align-items:center;gap:8px}.ghead span{font-size:13px;font-weight:700;color:var(--brand);background:var(--tint);border-radius:99px;padding:1px 9px}
 @media(max-width:600px){.shifts .btn{padding:4px 8px;font-size:13px;min-height:34px}.shifts th,.shifts td{padding:6px 3px}}
+.fam{padding:10px 14px;border-top:1px solid var(--line)}.fam:first-child{border-top:0}
+.fam .fh{display:flex;align-items:center;gap:10px;margin-bottom:4px}.fam .fh b{flex:1;font-size:16.5px}.fam .fh .av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:16px;flex:none}
+.frow{display:flex;align-items:center;gap:8px;padding:3px 0;padding-inline-start:44px}.frow .who{flex:1;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px}.frow .who b{font-weight:500;font-size:15px}
+.frow .ic{width:38px;height:38px}.frow .acts3{gap:5px}
 .klist{display:grid;gap:8px}.klist .btn{justify-content:flex-start;font-size:17px}
 .navb{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.navb .btn svg{width:18px;height:18px}.kv dd{margin:0}
 .ct{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
@@ -899,7 +903,10 @@ function renderYad() {
 /* ---------- אלפון ---------- */
 function renderAlphon() {
   const q = st.aq.trim(), letters = [...new Set(S.people.map(p => p.n[0]))].sort((a, b) => a.localeCompare(b, 'he'));
-  const list = S.people.filter(p => (!st.al || p.n[0] === st.al) && (!q || (p.n + ' ' + p.p + ' ' + p.a).includes(q))).sort((a, b) => a.n.localeCompare(b.n, 'he'));
+  const cOf = p => p.c || (p.p ? [{n:p.n, p:p.p}] : []);
+  const qd = q.replace(/\D/g, '');
+  const list = S.people.filter(p => (!st.al || p.n[0] === st.al) && (!q || [p.n, p.a, p.home, ...cOf(p).map(c => c.n + ' ' + c.p)].join(' ').includes(q) || (qd.length >= 3 && [p.home, ...cOf(p).map(c => c.p)].some(x => String(x || '').replace(/\D/g, '').includes(qd))))).sort((a, b) => a.n.localeCompare(b.n, 'he'));
+  const shown = list.slice(0, st.alim || 60);
   return `<div class="sec-h"><div><h2>אלפון הישוב</h2><p>${S.people.length} רשומות</p></div>${can('admin') ? `<button class="btn pri" data-a="editPerson" data-id="">${I.plus}הוספה</button>` : ''}</div>
   ${S.emergency.length || can('admin') ? `<h3 style="font-size:19px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">טלפונים חשובים${can('admin') ? `<button class="btn sm ghost" data-a="editEmerg">${I.edit}עריכה</button>` : ''}</h3>
   <div class="emerg">${S.emergency.map(e => contact(e.n, e.p)).join('')}</div>` : ''}
@@ -907,8 +914,10 @@ function renderAlphon() {
     <div class="lkrow"><input name="c" inputmode="numeric" dir="ltr" aria-label="קוד הישוב" placeholder="קוד" required><button class="btn pri">כניסה</button></div></form>` : `
   <div class="card tools"><label class="search">${I.search}<input id="aq" type="search" placeholder="חיפוש שם, טלפון או רחוב…" value="${esc(st.aq)}" aria-label="חיפוש באלפון"></label>
   <div class="alpha" role="group" aria-label="אות ראשונה"><button data-a="al" data-l="" aria-pressed="${!st.al}" style="width:auto;padding:0 10px">הכול</button>${letters.map(l => `<button data-a="al" data-l="${esc(l)}" aria-pressed="${st.al === l}">${esc(l)}</button>`).join('')}</div></div>
-  <div class="card">${list.map(p => `<div class="prow"><span class="av">${esc(p.n[0])}</span><div class="who"><b>${esc(p.n)}</b><span class="ph">${esc(p.p)}</span><span>${esc(p.a)}</span></div>
-    <div class="acts3"><a class="ic call" href="tel:${telD(p.p)}" aria-label="חיוג">${I.phone}</a><a class="ic wa" href="${waL(p.p)}" target="_blank" rel="noopener" aria-label="וואטסאפ">${I.wa}</a><button class="ic" data-a="share" data-n="${esc(p.n)}" data-p="${esc(p.p)}" aria-label="שיתוף">${I.share}</button>${can('admin') ? `<button class="ic" data-a="editPerson" data-id="${esc(p.id)}" aria-label="עריכה">${I.edit}</button>` : ''}</div></div>`).join('') || '<div class="empty">לא נמצאו תוצאות</div>'}</div>`}`;
+  <p class="note" style="margin:0 4px 8px">${list.length} משפחות${q || st.al ? ' תואמות' : ''}</p>
+  <div class="card">${shown.map(p => `<div class="fam"><div class="fh"><span class="av">${esc(p.n[0])}</span><b>${esc(p.n)}</b>${p.a ? `<span class="note">${esc(p.a)}</span>` : ''}${can('admin') ? `<button class="ic" data-a="editPerson" data-id="${esc(p.id)}" aria-label="עריכה">${I.edit}</button>` : ''}</div>
+    ${[...cOf(p), ...(p.home ? [{n:'בית', p:p.home, home:1}] : [])].map(c => `<div class="frow"><span class="who"><b>${esc(c.n)}</b><span class="ph">${esc(c.p)}</span></span><span class="acts3"><a class="ic call" href="tel:${telD(c.p)}" aria-label="חיוג אל ${esc(c.n)}">${I.phone}</a>${c.home ? '' : `<a class="ic wa" href="${waL(c.p)}" target="_blank" rel="noopener" aria-label="וואטסאפ אל ${esc(c.n)}">${I.wa}</a>`}<button class="ic" data-a="share" data-n="${esc(c.home ? p.n + ' – בית' : c.n + ' ' + (p.n.split(' ')[0] || ''))}" data-p="${esc(c.p)}" aria-label="שיתוף">${I.share}</button></span></div>`).join('')}</div>`).join('') || '<div class="empty">לא נמצאו תוצאות</div>'}
+  ${list.length > shown.length ? `<button class="btn" data-a="almore" style="width:100%;margin:8px 0 10px">הצגת עוד ${Math.min(60, list.length - shown.length)} משפחות</button>` : ''}</div>`}`;
 }
 
 /* ---------- רינדור ראשי ---------- */
@@ -1197,7 +1206,7 @@ const A = {
   pclear: () => { st.ptype = st.pshul = st.pfrom = st.pto = ''; render(); },
   cat: b => { st.cat = b.dataset.c; st.sub = ''; render(); },
   gcat: b => { st.gcat = b.dataset.c; render(); },
-  al: b => { st.al = b.dataset.l; render(); },
+  al: b => { st.al = b.dataset.l; st.alim = 60; render(); },
   login: loginModal,
   close: closeModal,
   ovClose: (b, e) => { if (e.target === b) closeModal(); },
@@ -1232,10 +1241,11 @@ const A = {
       m && (() => { S.mikvaot = S.mikvaot.filter(x => x.id !== m.id); return commit('saveKey', {key:'mikvaot', value:S.mikvaot}, 'נמחק'); })); },
   editYad: () => formModal('פרטי סניף יד שרה', [{k:'s0', l:'תחילת משמרת בוקר', t:'time'}, {k:'s1', l:'תחילת משמרת אחר הצהריים', t:'time'}, {k:'s2', l:'תחילת שעות החירום', t:'time', h:'שעות החירום נמשכות עד תחילת משמרת הבוקר'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז, או את שניהם'}, {k:'hours', l:'שעות'}, {k:'items', l:'ציוד', t:'textarea'}, {k:'kon', l:'כוננים', t:'contacts'}],
       {...S.yad.info, kon:S.yad.kon, s0:S.yad.slots[0].from, s1:S.yad.slots[1].from, s2:S.yad.slots[2].from}, async o => { o.place = await expandPlace(o.place); const {kon, s0, s1, s2, ...info} = o; [s0, s1, s2].forEach((v, i) => { if (v) S.yad.slots[i].from = v; }); S.yad.info = info; S.yad.kon = kon.map((k, i) => ({id:(S.yad.kon.find(x => x.n === k.n) || S.yad.kon.find(x => x.p && x.p === k.p) || {}).id || 'k' + uid(), ...k})); return commit('saveKey', {key:'yad', value:S.yad}); }),
+  almore: () => { st.alim = (st.alim || 60) + 60; render(); },
   editPerson: b => { const p = S.people.find(x => x.id === b.dataset.id);
     // לפני כל שמירה טוענים את האלפון מהשרת, כדי לא לשמור רשימה ישנה או ריקה על הרשימה האמיתית
     const fresh = async () => { if (await loadPeople(null, true)) return true; toast('האלפון לא נטען מהשרת, ולכן השינוי לא נשמר. בדקו את החיבור ונסו שוב'); return false; };
-    formModal(p ? 'עריכת רשומה' : 'רשומה חדשה באלפון', [{k:'n', l:'שם (משפחה ושם פרטי)', r:1}, {k:'p', l:'טלפון', t:'tel', r:1}, {k:'a', l:'כתובת / שכונה'}], p || {}, async o => { if (!(await fresh())) return; const cur = p && S.people.find(x => x.id === p.id); if (p && !cur) { toast('הרשומה נמחקה בינתיים'); return; } if (cur) Object.assign(cur, o); else S.people.push({id:uid(), ...o}); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}); }, p && (async () => { if (!(await fresh())) return; S.people = S.people.filter(x => x.id !== p.id); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}, 'נמחק'); })); },
+    formModal(p ? 'עריכת רשומה' : 'רשומה חדשה באלפון', [{k:'n', l:'שם המשפחה והשמות', r:1, h:'למשל: כהן יוסף ושרה'}, {k:'c', l:'טלפונים', t:'contacts'}, {k:'home', l:'טלפון בבית', t:'tel'}, {k:'a', l:'כתובת / שכונה'}], p ? {...p, c:p.c || (p.p ? [{n:p.n, p:p.p}] : [])} : {}, async o => { if (!(await fresh())) return; const cur = p && S.people.find(x => x.id === p.id); if (p && !cur) { toast('הרשומה נמחקה בינתיים'); return; } if (cur) { Object.assign(cur, o); delete cur.p; } else S.people.push({id:uid(), ...o}); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}); }, p && (async () => { if (!(await fresh())) return; S.people = S.people.filter(x => x.id !== p.id); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}, 'נמחק'); })); },
   editEmerg: () => formModal('טלפונים חשובים', [{k:'list', l:'טלפונים', t:'contacts'}], {list:S.emergency}, o => commit('saveKey', {key:'emergency', value:o.list}))
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { if (b.tagName === 'BUTTON' || b.dataset.a === 'ovClose') f(b, e); } });
