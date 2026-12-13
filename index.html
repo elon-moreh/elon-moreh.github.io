@@ -1169,7 +1169,7 @@ function loginModal() {
       <label>קטגוריות שיעורים<textarea id="cats" style="min-height:140px">${esc(S.cats.map(c => c.n + ((c.subs || []).length ? ' (' + (c.lbl || 'תת-נושא') + '): ' + c.subs.join(', ') : '')).join('\n'))}</textarea><span class="hint">כל קטגוריה בשורה נפרדת. לחלוקה פנימית: שם (כותרת): פריט, פריט</span></label>
       <label>קוד הכניסה לאלפון<input id="alc" value="${esc(S.alCode)}" inputmode="numeric" dir="ltr"></label>
       <div><b>הרשאות וקודים</b><div id="eds" class="edl">${S.users.map(u => `<div class="ct"><div class="who"><b>${esc(u.name)}</b><span class="ph">${esc(ROLES[u.type])}${u.shul ? ' · ' + esc(u.shul === '*' ? 'כל בתי הכנסת' : shulName(u.shul)) : ''} · קוד ${esc(u.code)}</span></div><button class="btn sm ghost" data-u="${esc(u.id)}">${I.edit}עריכה</button></div>`).join('')}
-      <button class="btn sm" data-u="" style="margin-top:8px">${I.plus}הוספת עורך או מנהל</button></div></div>
+      <button class="btn sm" data-u="" style="margin-top:8px">${I.plus}הוספת הרשאה – אדם או קבוצה</button></div></div>
       <p class="hint" style="margin:0"><a href="https://docs.google.com/spreadsheets/" target="_blank" rel="noopener">לגיליון הנתונים</a> · <a href="https://drive.google.com/" target="_blank" rel="noopener">לתיקיית השיעורים בדרייב</a></p>` : ''}
       <div class="mfoot"><span></span><div class="r">${can('admin') ? '<button class="btn" id="cms">שמירה</button>' : ''}<button class="btn pri" id="lo">יציאה</button></div></div></div>`, el => {
       const ed = el.querySelector('#eds'); if (ed) ed.onclick = e => { const b = e.target.closest('[data-u]'); if (!b) return; editUser(b.dataset.u); };
