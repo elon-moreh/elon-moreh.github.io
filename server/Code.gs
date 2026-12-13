@@ -187,13 +187,13 @@ function handle_(r) {
     case 'saveShul': {
       if (!u) throw new Error('קוד לא מוכר');
       checkItem_(r.shul);
-      if (u.type !== 'admin' && !(u.type === 'gabbai' && u.shul === r.shul.id)) throw new Error('אין הרשאה לבית כנסת זה');
+      if (u.type !== 'admin' && !(u.type === 'gabbai' && (u.shul === '*' || u.shul === r.shul.id))) throw new Error('אין הרשאה לבית כנסת זה');
       upsert_('shuls', r.shul); break;
     }
     case 'saveRtTable': {
       if (!u) throw new Error('קוד לא מוכר');
       const sh = (read_('shuls') || []).find(s => s.table);
-      if (u.type !== 'admin' && !(u.type === 'gabbai' && sh && u.shul === sh.id)) throw new Error('אין הרשאה');
+      if (u.type !== 'admin' && !(u.type === 'gabbai' && sh && (u.shul === '*' || u.shul === sh.id))) throw new Error('אין הרשאה');
       if (!Array.isArray(r.table) || r.table.some(row => !Array.isArray(row) || row.some(c => typeof c !== 'string'))) throw new Error('טבלה לא תקינה');
       write_('rtTable', r.table); break;
     }

@@ -49,12 +49,14 @@ background:radial-gradient(120% 140% at 0% 0%,rgba(120,214,228,.38) 0%,rgba(120,
 .login{flex:none;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:9px 14px;min-height:44px;display:flex;gap:6px;align-items:center;font-size:15px;backdrop-filter:blur(4px)}
 .login svg{width:18px;height:18px}
 /* nav */
-nav.tabs{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 18px rgba(0,0,0,.05)}
+nav.tabs{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(var(--nt,5),minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 18px rgba(0,0,0,.05)}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;text-decoration:none;color:var(--mute);font-size:12.5px;font-weight:600;min-height:58px;white-space:nowrap}
 nav.tabs a svg{width:24px;height:24px}
 nav.tabs a[aria-current]{color:var(--brand)}
 nav.tabs a[aria-current] svg{background:var(--tint);border-radius:10px;padding:2px;width:36px}
-@media(min-width:900px){body{padding-bottom:30px}nav.tabs{position:sticky;top:0;inset:auto;display:flex;justify-content:center;gap:4px;border-top:0;border-bottom:1px solid var(--line);padding:0}nav.tabs a{flex-direction:row;gap:8px;font-size:15.5px;padding:14px 16px;min-height:auto}nav.tabs a[aria-current]{box-shadow:inset 0 -3px var(--brand)}nav.tabs a[aria-current] svg{background:none;width:24px;padding:0}}
+nav.tabs a.mid{color:var(--brand);font-weight:800}
+nav.tabs a.mid svg,nav.tabs a.mid[aria-current] svg{width:52px;height:52px;padding:13px;margin-top:-24px;border-radius:50%;color:#fff;background:linear-gradient(140deg,#0b6f89,#0891b2);box-shadow:0 6px 16px rgba(14,116,144,.35),0 0 0 5px var(--card)}
+@media(min-width:900px){body{padding-bottom:30px}nav.tabs{position:sticky;top:0;inset:auto;display:flex;justify-content:center;gap:4px;border-top:0;border-bottom:1px solid var(--line);padding:0}nav.tabs a{flex-direction:row;gap:8px;font-size:15.5px;padding:14px 16px;min-height:auto}nav.tabs a[aria-current]{box-shadow:inset 0 -3px var(--brand)}nav.tabs a[aria-current] svg{background:none;width:24px;padding:0}nav.tabs a.mid svg,nav.tabs a.mid[aria-current] svg{width:30px;height:30px;padding:6px;margin:0;box-shadow:none}nav.tabs a.mid{font-size:16.5px}}
 main{padding:18px 0 10px}
 .card{background:var(--card);border:0;border-radius:18px;box-shadow:0 1px 2px rgba(11,60,80,.05),0 4px 16px rgba(11,60,80,.06)}
 .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
@@ -303,6 +305,16 @@ main{padding:18px 0 10px}
 .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
 .zmore{display:block;width:100%;margin-top:10px;border:0;background:var(--tint);color:var(--brand);font-weight:700;border-radius:10px;min-height:40px}
 .evs{display:flex;gap:6px;flex-wrap:wrap}
+.bm{border-radius:20px;padding:14px;color:#fff;background:linear-gradient(135deg,#0c4a6e 0%,#0e7490 55%,#0891b2 100%);box-shadow:0 10px 26px rgba(12,74,110,.25);display:grid;gap:12px;overflow:hidden}
+.bmh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.bmh h3{font-size:20px;font-weight:800;margin:2px 0 0;color:#fff}
+.bmk{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;opacity:.85}.bmk svg{width:18px;height:18px}
+.bmh .btn{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.3);white-space:nowrap}
+.bmrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:2px 14px 4px;scrollbar-width:none}.bmrow::-webkit-scrollbar{display:none}
+.bmc{flex:0 0 min(200px,62%);scroll-snap-align:start;text-align:start;background:var(--card);color:var(--ink);border:0;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:3px;cursor:pointer;font:inherit}
+.bmc b{font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bmc small{font-size:13px;color:var(--mute)}
+.bmc .pl{width:36px;height:36px;border-radius:50%;background:var(--tint);color:var(--brand);display:grid;place-items:center;margin-bottom:4px}.bmc .pl svg{width:18px;height:18px}
+.bmp{margin:0;font-size:15px;opacity:.92;line-height:1.5}
+.bmup{background:#fff!important;color:#0c4a6e!important;border:0;justify-content:center;font-size:16px;padding:12px}.bmup svg{width:22px;height:22px}
 .blk h4{font-size:16px;font-weight:800;display:flex;justify-content:space-between;align-items:center;margin:2px 4px 8px}
 .blk h4 a{font-size:14px;font-weight:700;text-decoration:none}
 .list2{padding:2px 14px}
@@ -547,10 +559,12 @@ const settingsObj = () => ({candle:S.candle, ann:S.ann, cats:S.cats});
 /* ---------- הרשאות ---------- */
 const ROLES = {admin:'מנהל', gabbai:'גבאי', lessons:'מעלה שיעורים', konen:'כונן יד שרה'};
 let role = ls.get('am-role');
-const can = what => !!role && (role.type === 'admin' || (what.startsWith('shul:') ? role.type === 'gabbai' && role.shul === what.slice(5) : role.type === what));
+const can = what => !!role && (role.type === 'admin' || (what.startsWith('shul:') ? role.type === 'gabbai' && (role.shul === '*' || role.shul === what.slice(5)) : role.type === what));
 
 /* ---------- מצב תצוגה ---------- */
-const VIEWS = [['today','היום',I.cal], ['midrash','בית מדרש',I.book], ['gemach','גמ״חים',I.heart], ['yad-sarah','יד שרה',I.med], ['alphon','אלפון',I.ppl], ['mikvaot','מקוואות',I.drop]];
+// יד שרה מוסתרת כרגע (YAD_ON). הנתונים נשמרים בשרת – כדי להחזיר משנים ל-true
+const YAD_ON = false;
+const VIEWS = [['today','היום',I.cal], ['gemach','גמ״חים',I.heart], ['midrash','שיעורים',I.book,'mid'], ...(YAD_ON ? [['yad-sarah','יד שרה',I.med]] : []), ['alphon','אלפון',I.ppl], ['mikvaot','מקוואות',I.drop]];
 let alOpen = !!ls.get('am-al');
 const st = {sub:'', par:'', mshul:'', view:'today', sel:today(), cal:'month', dtab:'tfilot', pmode:'time', ptype:'', pshul:'', pfrom:'', pto:'', q:'', cat:'', rabbi:'', media:'', sort:'new', aq:'', al:''};
 try { const c = localStorage.getItem('am-cal'); if (c) st.cal = c; } catch {}
@@ -573,7 +587,8 @@ function renderTop() {
     ? `${key(d) === key(today()) ? '' : '<small style="margin:0 0 4px">' + esc(key(d) > key(today()) ? 'יום עתידי' : 'יום שעבר') + '</small>'}יום ${DOW[d.getDay()]}, ${esc(hDate(d).split(' ').slice(0, 2).join(' '))}<small>${esc(gLong(d))}${par ? ' · שבוע ' + esc(par.t) : ''}</small>`
     : `<small style="margin:0">${esc(hDate(today()))} · ${esc(gLong(today()))}</small>`;
   $('#loginBtn').innerHTML = role ? `${I.edit}<span>${esc(role.name)}</span>` : `${I.lock}<span>כניסת עורכים</span>`;
-  $('#tabs').innerHTML = VIEWS.map(([id, n, ic]) => `<a href="#${id}" ${st.view === id || (id === 'today' && st.view === 'luach') ? 'aria-current="page"' : ''}>${ic}<span>${n}</span></a>`).join('');
+  $('#tabs').style.setProperty('--nt', VIEWS.length);
+  $('#tabs').innerHTML = VIEWS.map(([id, n, ic, cls]) => `<a href="#${id}" class="${cls || ''}" ${st.view === id || (id === 'today' && st.view === 'luach') ? 'aria-current="page"' : ''}>${ic}<span>${n}</span></a>`).join('');
 }
 
 /* ---------- מסך "היום" ---------- */
@@ -617,7 +632,17 @@ function renderToday() {
   const lh = `<div class="blk"><h4>${isT ? 'שיעורים היום' : 'שיעורים'}<a href="#luach">לוח חודשי ›</a></h4><div class="card list2">${ls2.map(l => { const rec = S.recs.find(r => r.lessonId === l.id && r.date === key(d)); return `<div class="it"><span class="tm">${esc(l.time)}</span><span class="n">${esc(l.title)}<small>${esc(l.rabbi)}${l.place ? ' · ' + esc(l.place) : ''}</small></span>${rec ? `<button class="btn sm pri" data-a="openRec" data-id="${esc(rec.id)}">${I.play}</button>` : (d < t && can('lessons') ? `<button class="btn sm" data-a="upload" data-lesson="${esc(l.id)}" data-k="${esc(key(d))}" aria-label="העלאת הקלטה">${I.up}</button>` : '')}</div>`; }).join('')}${recs.filter(r => !ls2.some(l => l.id === r.lessonId)).map(r => `<div class="it"><span class="tm">${I.play}</span><span class="n">${esc(r.title)}<small>${esc(r.rabbi)}</small></span><button class="btn sm pri" data-a="openRec" data-id="${esc(r.id)}">להקלטה</button></div>`).join('') || (ls2.length ? '' : `<div class="empty">${isT ? 'אין עוד שיעורים היום' : 'אין שיעורים קבועים ביום זה'}</div>`)}</div>
     ${can('lessons') ? `<div style="margin-top:8px"><button class="btn sm" data-a="editLesson" data-id="">${I.plus}שיעור קבוע חדש</button></div>` : ''}</div>`;
   return `<div class="tgrid"><div style="display:grid;gap:12px"><section class="card next" aria-live="polite">${card}${zm}</section>${week}${evs}${annH}</div>
-    <div style="display:grid;gap:14px">${pl}${lh}</div></div>`;
+    <div style="display:grid;gap:14px">${bmStrip()}${pl}${lh}</div></div>`;
+}
+/* רצועת בית המדרש במסך הבית – השיעורים המוקלטים האחרונים */
+function bmStrip() {
+  const recs = [...S.recs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+  const up = can('lessons') ? `<button class="btn pri bmup" data-a="upload">${I.vid}צילום / העלאת שיעור</button>` : '';
+  return `<section class="bm" aria-label="בית המדרש">
+    <div class="bmh"><div><span class="bmk">${I.book}בית המדרש</span><h3>${recs.length ? 'שיעורים אחרונים' : 'שיעורים מוקלטים מהישוב'}</h3></div><a class="btn sm" href="#midrash">לכל השיעורים ›</a></div>
+    ${recs.length ? `<div class="bmrow">${recs.map(r => { const d = fromKey(r.date); return `<button class="bmc" data-a="openRec" data-id="${esc(r.id)}"><span class="pl">${r.v ? I.play : I.head}</span><b>${esc(r.title)}</b><small>${esc(r.rabbi)}</small><small class="note">${esc(r.par ? (HAGIM.includes(r.par) ? r.par : 'פרשת ' + r.par) : r.cat || '')} · ${d.getDate()}.${d.getMonth() + 1}</small></button>`; }).join('')}</div>`
+      : `<p class="bmp">כאן יופיעו שיעורים שצולמו בישוב – לצפייה, להאזנה ולהורדה, עם דפי מקורות.</p>`}
+    ${up}</section>`;
 }
 /* ---------- לוח ---------- */
 function renderLuach() {
@@ -786,7 +811,7 @@ function renderMidrash() {
   const opt = (arr, cur) => arr.map(x => `<option ${cur === x ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const any = st.cat || st.rabbi || st.par || st.mshul || st.media || q;
   return `<div class="sec-h"><div><h2>בית המדרש הווירטואלי</h2><p>${S.recs.length} שיעורים מוקלטים – לצפייה, להאזנה ולהורדה</p></div>
-    ${can('lessons') ? `<button class="btn pri" data-a="upload">${I.up}העלאת שיעור</button>` : ''}</div>
+    ${can('lessons') ? `<button class="btn pri" data-a="upload">${I.vid}צילום / העלאת שיעור</button>` : ''}</div>
   <div class="card tools">
     <label class="search">${I.search}<input id="q" type="search" placeholder="חיפוש חופשי: נושא, רב, פרשה, בית כנסת…" value="${esc(st.q)}" aria-label="חיפוש שיעורים"></label>
     <div class="cats" role="group" aria-label="קטגוריות"><button data-a="cat" data-c="" aria-pressed="${!st.cat}">הכול</button>${cats.map(c => `<button data-a="cat" data-c="${esc(c)}" aria-pressed="${st.cat === c}">${esc(c)}</button>`).join('')}</div>
@@ -927,7 +952,7 @@ function render() {
   m.innerHTML = ({today:renderToday, luach:renderLuach, midrash:renderMidrash, gemach:renderGemach, 'yad-sarah':renderYad, alphon:renderAlphon, mikvaot:renderMikvaot}[st.view])() +
     `<p class="sync">${online ? '' : '<span class="off">אין חיבור לאינטרנט – מוצג המידע האחרון שנשמר. </span>'}${lastSync ? 'עודכן ' + (key(new Date(lastSync)) === key(today()) ? 'היום ב-' : new Date(lastSync).toLocaleDateString('he-IL') + ' ') + hm(new Date(lastSync)) : 'טוען נתונים…'}</p>`;
 }
-const ALLV = ['today', 'luach', 'midrash', 'gemach', 'yad-sarah', 'alphon', 'mikvaot'];
+const ALLV = ['today', 'luach', 'midrash', 'gemach', ...(YAD_ON ? ['yad-sarah'] : []), 'alphon', 'mikvaot'];
 function route() { const h = location.hash.slice(1); st.view = ALLV.includes(h) ? h : 'today'; if (st.view === 'alphon') loadPeople(); if (st.view === 'today' || st.view === 'luach') {} render(); window.scrollTo(0, 0); }
 
 /* ---------- חלונות ---------- */
@@ -1142,7 +1167,7 @@ function loginModal() {
     const draw = () => modal('מחובר: ' + role.name, `<div class="form">${can('admin') ? `<label>הדלקת נרות – דקות לפני השקיעה<input type="number" id="cm" value="${esc(S.candle)}" min="10" max="60"></label>
       <label>קטגוריות שיעורים<textarea id="cats" style="min-height:140px">${esc(S.cats.map(c => c.n + ((c.subs || []).length ? ' (' + (c.lbl || 'תת-נושא') + '): ' + c.subs.join(', ') : '')).join('\n'))}</textarea><span class="hint">כל קטגוריה בשורה נפרדת. לחלוקה פנימית: שם (כותרת): פריט, פריט</span></label>
       <label>קוד הכניסה לאלפון<input id="alc" value="${esc(S.alCode)}" inputmode="numeric" dir="ltr"></label>
-      <div><b>עורכים ומנהלים</b><div id="eds" class="edl">${S.users.map(u => `<div class="ct"><div class="who"><b>${esc(u.name)}</b><span class="ph">${esc(ROLES[u.type])}${u.shul ? ' · ' + esc(shulName(u.shul)) : ''} · קוד ${esc(u.code)}</span></div><button class="btn sm ghost" data-u="${esc(u.id)}">${I.edit}עריכה</button></div>`).join('')}
+      <div><b>הרשאות וקודים</b><div id="eds" class="edl">${S.users.map(u => `<div class="ct"><div class="who"><b>${esc(u.name)}</b><span class="ph">${esc(ROLES[u.type])}${u.shul ? ' · ' + esc(u.shul === '*' ? 'כל בתי הכנסת' : shulName(u.shul)) : ''} · קוד ${esc(u.code)}</span></div><button class="btn sm ghost" data-u="${esc(u.id)}">${I.edit}עריכה</button></div>`).join('')}
       <button class="btn sm" data-u="" style="margin-top:8px">${I.plus}הוספת עורך או מנהל</button></div></div>
       <p class="hint" style="margin:0"><a href="https://docs.google.com/spreadsheets/" target="_blank" rel="noopener">לגיליון הנתונים</a> · <a href="https://drive.google.com/" target="_blank" rel="noopener">לתיקיית השיעורים בדרייב</a></p>` : ''}
       <div class="mfoot"><span></span><div class="r">${can('admin') ? '<button class="btn" id="cms">שמירה</button>' : ''}<button class="btn pri" id="lo">יציאה</button></div></div></div>`, el => {
@@ -1173,11 +1198,11 @@ function loginModal() {
 
 function editUser(id) {
   const u = S.users.find(x => x.id === id);
-  formModal(u ? 'עריכת עורך' : 'עורך או מנהל חדש', [{k:'name', l:'שם', r:1}, {k:'type', l:'הרשאה', t:'select', o:Object.entries(ROLES)},
-    {k:'shul', l:'בית כנסת (לגבאי)', t:'select', o:[['', '—'], ...S.shuls.map(x => [x.id, x.name])]},
-    {k:'kon', l:'כונן (לכונן יד שרה)', t:'select', o:[['', '—'], ...S.yad.kon.map(x => [x.id, x.n])]},
-    {k:'code', l:'קוד אישי', r:1, h:'קוד שהעורך יקיש בכניסה. בגרסה החיה – כניסה עם קוד חד-פעמי לטלפון'}],
-    u || {type:'gabbai', code:String(100000 + Math.random() * 899999 | 0)}, o => { if (u) Object.assign(u, o); else S.users.push({id:uid(), ...o}); return commit('saveKey', {key:'users', value:S.users}).then(loadPriv); },
+  formModal(u ? 'עריכת הרשאה' : 'הרשאה חדשה – אדם או קבוצה', [{k:'name', l:'שם', r:1, h:'שם של אדם, או של קבוצה (למשל: הגבאים)'}, {k:'type', l:'הרשאה', t:'select', o:Object.entries(ROLES).filter(([k]) => YAD_ON || k !== 'konen' || (u && u.type === k))},
+    {k:'shul', l:'בית כנסת (לגבאי)', t:'select', o:[['', '—'], ['*', 'כל בתי הכנסת'], ...S.shuls.map(x => [x.id, x.name])]},
+    ...(YAD_ON ? [{k:'kon', l:'כונן (לכונן יד שרה)', t:'select', o:[['', '—'], ...S.yad.kon.map(x => [x.id, x.n])]}] : []),
+    {k:'code', l:'קוד כניסה', r:1, h:'קוד אחיד לכל מי שבקבוצה, או קוד אישי. כל קוד חייב להיות שונה מהאחרים'}],
+    u || {type:'gabbai', code:String(100000 + Math.random() * 899999 | 0)}, o => { o.code = String(o.code).trim(); if (S.users.some(x => x !== u && String(x.code) === o.code)) { toast('הקוד הזה כבר בשימוש. בחרו קוד אחר'); return; } if (o.type !== 'gabbai') o.shul = ''; if (u) Object.assign(u, o); else S.users.push({id:uid(), ...o}); return commit('saveKey', {key:'users', value:S.users}).then(loadPriv); },
     u && u.id !== role.id && (() => { S.users = S.users.filter(x => x !== u); return commit('saveKey', {key:'users', value:S.users}, 'נמחק').then(loadPriv); }));
 }
 
