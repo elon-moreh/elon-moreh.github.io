@@ -224,6 +224,25 @@ main{padding:18px 0 10px}
 .modal h2{font-size:26px}
 .form{display:grid;gap:12px}
 [hidden]{display:none!important}
+.fab{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:29;width:70px;height:70px;border-radius:50%;border:0;cursor:pointer;color:#fff;font:inherit;font-weight:800;font-size:14px;line-height:1.15;background:linear-gradient(145deg,#f59e0b,#ea7a0c);box-shadow:0 8px 20px rgba(234,122,12,.4),0 0 0 4px var(--card);display:grid;place-items:center;text-align:center}
+.fab:active{transform:scale(.95)}
+.fbadge{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;border-radius:12px;background:#0b6f89;color:#fff;font-size:13px;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 3px var(--card)}
+@media(min-width:900px){.fab{bottom:28px;left:28px;width:84px;height:84px;font-size:16px}}
+.mnl{display:grid;gap:10px}
+.mn{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:7px}
+.mn.full{border-color:#16a34a;background:linear-gradient(0deg,rgba(22,163,74,.06),rgba(22,163,74,.06)),var(--card)}
+.mnh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.mnh>div{display:flex;flex-direction:column}
+.mnt{font-size:18px;font-weight:800}.mnd{color:var(--mute);font-size:14.5px}
+.mnc{font-size:15px;color:var(--mute);white-space:nowrap}.mnc b{font-size:26px;color:var(--brand);font-weight:900}
+.mn.full .mnc b{color:#16a34a}
+.mnbar{height:8px;border-radius:5px;background:var(--tint);overflow:hidden}.mnbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#f59e0b,#ea7a0c);transition:width .4s}
+.mn.full .mnbar i{background:#16a34a}
+.mns{margin:0;font-size:14.5px;font-weight:600}.mn.full .mns{color:#15803d}
+.mna{display:flex;flex-wrap:wrap;gap:6px}.mna .btn.on{background:var(--tint);color:var(--brand);border-color:var(--brand)}
+.chk{display:flex!important;align-items:center;gap:10px;font-weight:600;margin-top:10px}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--brand)}
+.row2{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:end}
+.blk h4 .lnk{border:0;background:none;color:var(--brand);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:0}
+
 .form label{display:grid;gap:4px;font-weight:600;font-size:15px}
 .form input,.form select,.form textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--bg);font-size:16px;font-weight:400;width:100%}
 .form textarea{min-height:90px;resize:vertical}
@@ -340,6 +359,7 @@ main{padding:18px 0 10px}
   </div>
 </header>
 <nav class="tabs" id="tabs" aria-label="ניווט ראשי"></nav>
+<button class="fab" id="mnFab" aria-label="ארגון מניין – כל אחד יכול לארגן"><span>ארגן<br>מניין</span><b class="fbadge" hidden></b></button>
 <main class="wrap" id="main"></main>
 <div class="toast" id="toast" role="status"></div>
 <div id="modalRoot"></div>
@@ -521,7 +541,7 @@ const PT = {shacharit:'שחרית', mincha:'מנחה', arvit:'ערבית'};
 const toMin = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 /* ---------- נתונים: שרת + שמירה במכשיר ---------- */
 const API = 'https://script.google.com/macros/s/AKfycbzdFfsPHCMG-3MzfKO-uYk3hQgApKJ6V819a5LiwBa6UFN0thPR3JSYnacJsTQWA-mM/exec';
-const EMPTY = {settings:{candle:30, ann:[], cats:[]}, shuls:[], rtTable:[], lessons:[], recs:[], gemachim:[],
+const EMPTY = {settings:{candle:30, ann:[], cats:[]}, shuls:[], rtTable:[], lessons:[], recs:[], gemachim:[], minyanim:[],
   yad:{slots:[{n:'בוקר', from:'08:30'}, {n:'אחר הצהריים וערב', from:'14:00'}, {n:'חירום', from:'22:00', em:1}], info:{}, kon:[], shifts:{}}, emergency:[], mikvaot:[]};
 const ls = {get:k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del:k => { try { localStorage.removeItem(k); } catch {} }};
 let S, VER = '0', lastSync = 0, online = true, PRIV = null;
@@ -543,7 +563,7 @@ async function sync(force) {
     if (j.ok && !j.same) { VER = j.ver; adopt(j.data); ls.set('am-data', {ver:VER, data:j.data, t:lastSync}); }
     else { const c = ls.get('am-data'); if (c) { c.t = lastSync; ls.set('am-data', c); } }
   } catch (e) { online = false; }
-  if (!document.querySelector('.ov') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); else renderTop();
+  if (!document.querySelector('.ov') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); else { renderTop(); try { mnFab(); if (typeof mnList === 'function' && mnList.redraw && !document.querySelector('#mnBody input:focus')) mnList.redraw(); } catch {} }
 }
 async function api(action, body) {
   const r = await fetch(API, {method:'POST', body:JSON.stringify({action, code:role && role.code, ...body})});
@@ -633,7 +653,7 @@ function renderToday() {
   const lh = `<div class="blk"><h4>${isT ? 'שיעורים היום' : 'שיעורים'}<a href="#luach">לוח חודשי ›</a></h4><div class="card list2">${ls2.map(l => { const rec = S.recs.find(r => r.lessonId === l.id && r.date === key(d)); return `<div class="it"><span class="tm">${esc(l.time)}</span><span class="n">${esc(l.title)}<small>${esc(l.rabbi)}${l.place ? ' · ' + esc(l.place) : ''}</small></span>${rec ? `<button class="btn sm pri" data-a="openRec" data-id="${esc(rec.id)}">${I.play}</button>` : (d < t && can('lessons') ? `<button class="btn sm" data-a="upload" data-lesson="${esc(l.id)}" data-k="${esc(key(d))}" aria-label="העלאת הקלטה">${I.up}</button>` : '')}</div>`; }).join('')}${recs.filter(r => !ls2.some(l => l.id === r.lessonId)).map(r => `<div class="it"><span class="tm">${I.play}</span><span class="n">${esc(r.title)}<small>${esc(r.rabbi)}</small></span><button class="btn sm pri" data-a="openRec" data-id="${esc(r.id)}">להקלטה</button></div>`).join('') || (ls2.length ? '' : `<div class="empty">${isT ? 'אין עוד שיעורים היום' : 'אין שיעורים קבועים ביום זה'}</div>`)}</div>
     ${can('lessons') ? `<div style="margin-top:8px"><button class="btn sm" data-a="editLesson" data-id="">${I.plus}שיעור קבוע חדש</button></div>` : ''}</div>`;
   return `<div class="tgrid"><div style="display:grid;gap:12px"><section class="card next" aria-live="polite">${card}${zm}</section>${week}${evs}${annH}</div>
-    <div style="display:grid;gap:14px">${bmStrip()}${pl}${lh}</div></div>`;
+    <div style="display:grid;gap:14px">${mnHome()}${bmStrip()}${pl}${lh}</div></div>`;
 }
 /* רצועת בית המדרש במסך הבית – השיעורים המוקלטים האחרונים */
 function bmStrip() {
@@ -948,7 +968,7 @@ function renderAlphon() {
 
 /* ---------- רינדור ראשי ---------- */
 function render() {
-  renderTop();
+  renderTop(); try { mnFab(); } catch {}
   const m = $('#main');
   m.innerHTML = ({today:renderToday, luach:renderLuach, midrash:renderMidrash, gemach:renderGemach, 'yad-sarah':renderYad, alphon:renderAlphon, mikvaot:renderMikvaot}[st.view])() +
     `<p class="sync">${online ? '' : '<span class="off">אין חיבור לאינטרנט – מוצג המידע האחרון שנשמר. </span>'}${lastSync ? 'עודכן ' + (key(new Date(lastSync)) === key(today()) ? 'היום ב-' : new Date(lastSync).toLocaleDateString('he-IL') + ' ') + hm(new Date(lastSync)) : 'טוען נתונים…'}</p>`;
@@ -963,7 +983,7 @@ function modal(title, html, onMount) {
   const first = root.querySelector('input,select,textarea,button:not([data-a=close])'); if (first) first.focus();
   onMount && onMount(root.querySelector('.modal'));
 }
-const closeModal = () => { $('#modalRoot').querySelectorAll('video,audio').forEach(m => m.pause()); $('#modalRoot').innerHTML = ''; };
+const closeModal = () => { const mn = !!$('#mnBody'); $('#modalRoot').querySelectorAll('video,audio').forEach(m => m.pause()); $('#modalRoot').innerHTML = ''; if (mn) render(); };
 
 /* טופס כללי */
 function formModal(title, fields, val, onSave, onDel) {
@@ -1274,6 +1294,151 @@ const A = {
     formModal(p ? 'עריכת רשומה' : 'רשומה חדשה באלפון', [{k:'n', l:'שם המשפחה והשמות', r:1, h:'למשל: כהן יוסף ושרה'}, {k:'c', l:'טלפונים', t:'contacts'}, {k:'home', l:'טלפון בבית', t:'tel'}, {k:'a', l:'כתובת / שכונה'}], p ? {...p, c:p.c || (p.p ? [{n:p.n, p:p.p}] : [])} : {}, async o => { if (!(await fresh())) return; const cur = p && S.people.find(x => x.id === p.id); if (p && !cur) { toast('הרשומה נמחקה בינתיים'); return; } if (cur) { Object.assign(cur, o); delete cur.p; } else S.people.push({id:uid(), ...o}); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}); }, p && (async () => { if (!(await fresh())) return; S.people = S.people.filter(x => x.id !== p.id); ls.set('am-people', S.people); return commit('saveKey', {key:'people', value:S.people}, 'נמחק'); })); },
   editEmerg: () => formModal('טלפונים חשובים', [{k:'list', l:'טלפונים', t:'contacts'}], {list:S.emergency}, o => commit('saveKey', {key:'emergency', value:o.list}))
 };
+/* ---------- ארגון מניין – פתוח לכולם ---------- */
+const MN_T = {shacharit:'שחרית', mincha:'מנחה', arvit:'ערבית'};
+// הגדרות Firebase להתראות. כל עוד אין הגדרות – המניינים עובדים, רק בלי התראות
+const PUSH_CFG = null;
+const pushOk = () => !!(PUSH_CFG && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+const mnDev = () => { let s = ls.get('am-dev'); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); ls.set('am-dev', s); } return s; };
+const mnMine = () => ls.get('am-mn') || {};
+const mnAt = m => { const [y, mo, d] = m.date.split('-').map(Number), [h, mi] = m.time.split(':').map(Number); return new Date(y, mo - 1, d, h, mi).getTime(); };
+const mnTot = m => (m.ppl || []).reduce((a, p) => a + (+p.c || 1), 0);
+const mnActive = () => (S.minyanim || []).filter(m => mnAt(m) > Date.now() - 40 * 60000).sort((a, b) => mnAt(a) - mnAt(b));
+const mnDay = m => { const t = key(today()), tm = key(new Date(today().getTime() + 864e5)); return m.date === t ? 'היום' : m.date === tm ? 'מחר' : fromKey(m.date).toLocaleDateString('he-IL', {weekday:'long', day:'numeric', month:'numeric'}); };
+let mnOpen = false;
+function mnCard(m, compact) {
+  const tot = mnTot(m), full = tot >= 10, mine = mnMine()[m.id], pct = Math.min(100, tot * 10);
+  const isOrg = mine && (m.ppl || [])[0] && m.ppl[0].id === mine;
+  const watching = (ls.get('am-watch') || []).includes(m.id);
+  return `<article class="mn ${full ? 'full' : ''}">
+    <div class="mnh"><div><b class="mnt">${esc(MN_T[m.t] || '')} · ${esc(m.time)}</b><span class="mnd">${esc(mnDay(m))} · ${esc(m.place)}</span></div>
+      <span class="mnc"><b>${tot}</b>/10</span></div>
+    <div class="mnbar"><i style="width:${pct}%"></i></div>
+    <p class="mns">${full ? '✓ יש מניין!' : `חסרים עוד ${10 - tot}`}${compact ? '' : ` · <span class="note">${(m.ppl || []).map(p => esc(p.n) + (+p.c > 1 ? ' ×' + (+p.c) : '')).join(', ')}</span>`}</p>
+    ${m.note && !compact ? `<p class="note" style="margin:0">${esc(m.note)}</p>` : ''}
+    <div class="mna">${mine ? `<button class="btn sm" data-a="mnJoin" data-id="${esc(m.id)}">עדכון ההגעה שלי</button>` : `<button class="btn pri sm" data-a="mnJoin" data-id="${esc(m.id)}">${I.plus}אני מגיע</button>`}
+      ${!compact && pushOk() && !full ? `<button class="btn sm ${watching ? 'on' : ''}" data-a="mnWatch" data-id="${esc(m.id)}">${I.bell}${watching ? 'תקבלו התראה' : 'התראה כשיש מניין'}</button>` : ''}
+      ${!compact && (isOrg || can('admin')) ? `<button class="btn sm ghost" data-a="mnCancel" data-id="${esc(m.id)}">ביטול המניין</button>` : ''}</div>
+  </article>`;
+}
+function mnHome() {
+  const l = mnActive(); if (!l.length) return '';
+  return `<section class="blk"><h4>מניינים מתארגנים<button class="lnk" data-a="mnList">הכול ›</button></h4><div class="mnl">${l.slice(0, 3).map(m => mnCard(m, true)).join('')}</div></section>`;
+}
+function mnFab() {
+  const b = $('#mnFab'); if (!b) return; const n = mnActive().filter(m => mnTot(m) < 10).length;
+  const bd = b.querySelector('.fbadge'); bd.hidden = !n; bd.textContent = n;
+}
+function mnList() {
+  mnOpen = true;
+  const draw = () => {
+    const l = mnActive(), sub = ls.get('am-push') || {};
+    return `<div class="mnl">${l.map(m => mnCard(m)).join('') || '<div class="empty">אין כרגע מניין שמתארגן.<br>צריכים מניין? ארגנו אחד – וכולם יוכלו להצטרף.</div>'}</div>
+      <button class="btn pri" data-a="mnNew" style="width:100%;justify-content:center;font-size:17px;padding:13px;margin-top:12px">${I.plus}ארגון מניין חדש</button>
+      ${pushOk() ? `<label class="chk"><input type="checkbox" id="mnAll" ${sub.all ? 'checked' : ''}> שלחו לי התראה בכל פעם שמישהו מארגן מניין</label>` : (PUSH_CFG ? '<p class="hint">להתראות באייפון – יש להוסיף את האתר למסך הבית ולפתוח משם.</p>' : '')}`;
+  };
+  modal('ארגון מניין', `<div id="mnBody">${draw()}</div>`, el => {
+    mnList.redraw = () => { const b = el.querySelector('#mnBody'); if (b) { b.innerHTML = draw(); bind(); } };
+    const bind = () => { const c = el.querySelector('#mnAll'); if (c) c.onchange = () => pushSet({all:c.checked}).catch(e => { c.checked = !c.checked; toast(e.message); }); };
+    bind();
+  });
+  sync(true);
+}
+function mnNew() {
+  const name = ls.get('am-name') || '', t0 = (() => { const h = new Date().getHours(); return h < 11 ? 'shacharit' : h < 17 ? 'mincha' : 'arvit'; })();
+  const places = [...new Set(S.shuls.map(s => s.name))];
+  modal('ארגון מניין חדש', `<form class="form" id="mnf">
+    <div><b style="display:block;margin-bottom:6px">תפילה</b><div class="seg" role="group">${Object.entries(MN_T).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === t0}">${n}</button>`).join('')}</div></div>
+    <label>מקום<input name="place" required maxlength="60" list="mnpl" placeholder="למשל: היכל עמי, חניון הצרכנייה, בבית משפחת…"><datalist id="mnpl">${places.map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
+    <div class="row2"><div><b style="display:block;margin-bottom:6px">יום</b><div class="seg" role="group" id="mnday"><button type="button" data-d="0" aria-pressed="true">היום</button><button type="button" data-d="1" aria-pressed="false">מחר</button></div></div>
+      <label>שעה<input type="time" name="time" required></label></div>
+    <label>השם שלך<input name="n" required maxlength="30" value="${esc(name)}" autocomplete="name"></label>
+    <label>כמה מגיעים איתך (כולל אותך)<input type="number" name="c" min="1" max="9" value="1" inputmode="numeric"></label>
+    <label>הערה (לא חובה)<input name="note" maxlength="80" placeholder="למשל: מניין לאזכרה, לפני הנסיעה…"></label>
+    ${pushOk() ? '<label class="chk"><input type="checkbox" name="w" checked> שלחו לי התראה כשיש מניין</label>' : ''}
+    <div class="mfoot"><span></span><div class="r"><button type="button" class="btn" data-a="mnList">חזרה</button><button class="btn pri">פרסום המניין</button></div></div></form>`, el => {
+    const f = el.querySelector('#mnf'); let t = t0, day = 0;
+    el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { t = b.dataset.t; el.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { day = +b.dataset.d; el.querySelectorAll('[data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    f.onsubmit = async e => {
+      e.preventDefault(); const btn = f.querySelector('.btn.pri'); btn.disabled = true;
+      const d = new Date(today().getTime() + day * 864e5), item = {t, place:f.place.value.trim(), date:key(d), time:f.time.value, note:f.note.value.trim()};
+      if (mnAt(item) < Date.now() - 10 * 60000) { toast('השעה שבחרת כבר עברה'); btn.disabled = false; return; }
+      ls.set('am-name', f.n.value.trim());
+      try {
+        const tok = f.w && f.w.checked ? await pushToken().catch(() => '') : '';
+        const r = await api('mnCreate', {item, n:f.n.value.trim(), c:+f.c.value || 1, sec:mnDev(), tok});
+        const mine = mnMine(); mine[r.id] = r.pid; ls.set('am-mn', mine);
+        if (tok) ls.set('am-watch', [...(ls.get('am-watch') || []), r.id]);
+        toast('המניין פורסם'); await sync(true); mnList();
+      } catch (er) { toast(er.message === 'Failed to fetch' ? 'אין חיבור לאינטרנט' : er.message); btn.disabled = false; }
+    };
+  });
+}
+function mnJoin(id) {
+  const m = (S.minyanim || []).find(x => x.id === id); if (!m) return;
+  const pid = mnMine()[id], me = pid && (m.ppl || []).find(p => p.id === pid);
+  modal(`${MN_T[m.t]} · ${m.time} · ${m.place}`, `<form class="form" id="mjf">
+    <p class="hint" style="margin:0">רשומים כרגע: <b>${mnTot(m)}</b> מתוך 10</p>
+    <label>השם שלך<input name="n" required maxlength="30" value="${esc(me ? me.n : ls.get('am-name') || '')}" autocomplete="name"></label>
+    <label>כמה מגיעים (כולל אותך)<input type="number" name="c" min="1" max="9" value="${me ? +me.c : 1}" inputmode="numeric"></label>
+    ${pushOk() && mnTot(m) < 10 ? `<label class="chk"><input type="checkbox" name="w" ${(ls.get('am-watch') || []).includes(id) || !me ? 'checked' : ''}> שלחו לי התראה כשיש מניין</label>` : ''}
+    <div class="mfoot">${me ? '<button type="button" class="btn ghost" id="mjl">לא אגיע</button>' : '<span></span>'}<div class="r"><button type="button" class="btn" data-a="mnList">חזרה</button><button class="btn pri">${me ? 'עדכון' : 'אני מגיע'}</button></div></div></form>`, el => {
+    const f = el.querySelector('#mjf');
+    f.onsubmit = async e => {
+      e.preventDefault(); const btn = f.querySelector('.btn.pri'); btn.disabled = true; ls.set('am-name', f.n.value.trim());
+      try {
+        const tok = f.w && f.w.checked ? await pushToken().catch(() => '') : '';
+        const r = await api('mnJoin', {id, pid:pid || '', n:f.n.value.trim(), c:+f.c.value || 1, sec:mnDev(), tok});
+        const mine = mnMine(); mine[id] = r.pid; ls.set('am-mn', mine);
+        if (tok) ls.set('am-watch', [...new Set([...(ls.get('am-watch') || []), id])]);
+        toast(r.full ? 'יש מניין! ✓' : 'נרשמת למניין'); await sync(true); mnList();
+      } catch (er) { toast(er.message === 'Failed to fetch' ? 'אין חיבור לאינטרנט' : er.message); btn.disabled = false; }
+    };
+    const l = el.querySelector('#mjl'); if (l) l.onclick = async () => {
+      l.disabled = true;
+      try { await api('mnLeave', {id, pid, sec:mnDev()}); const mine = mnMine(); delete mine[id]; ls.set('am-mn', mine); toast('ההרשמה בוטלה'); await sync(true); mnList(); }
+      catch (er) { toast(er.message); l.disabled = false; }
+    };
+  });
+}
+/* התראות (Firebase Cloud Messaging) */
+async function pushToken() {
+  if (!pushOk()) throw new Error('הדפדפן הזה לא תומך בהתראות');
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן');
+  const v = '10.14.1';
+  const [{initializeApp, getApps}, {getMessaging, getToken}] = await Promise.all([import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`), import(`https://www.gstatic.com/firebasejs/${v}/firebase-messaging.js`)]);
+  const app = getApps()[0] || initializeApp(PUSH_CFG);
+  const tok = await getToken(getMessaging(app), {vapidKey:PUSH_CFG.vapidKey, serviceWorkerRegistration:await navigator.serviceWorker.ready});
+  if (!tok) throw new Error('לא התקבל אישור להתראות');
+  ls.set('am-push', {...(ls.get('am-push') || {}), tok});
+  return tok;
+}
+async function pushSet(o) {
+  const tok = await pushToken();
+  await api('pushSub', {tok, all:!!o.all});
+  ls.set('am-push', {...(ls.get('am-push') || {}), tok, all:!!o.all});
+  toast(o.all ? 'תקבלו התראה על כל מניין חדש' : 'ההתראות על מניינים חדשים כובו');
+}
+Object.assign(A, {
+  mnList: (b, e) => { e && e.preventDefault(); mnList(); },
+  mnNew: () => mnNew(),
+  mnJoin: b => mnJoin(b.dataset.id),
+  mnWatch: async b => {
+    const id = b.dataset.id, w = ls.get('am-watch') || [], on = w.includes(id);
+    try { const tok = await pushToken(); await api('mnWatch', {id, tok, off:on}); ls.set('am-watch', on ? w.filter(x => x !== id) : [...w, id]); toast(on ? 'ההתראה בוטלה' : 'נשלח לך התראה כשיהיה מניין'); mnList.redraw && mnList.redraw(); }
+    catch (er) { toast(er.message); }
+  },
+  mnCancel: async b => {
+    if (!confirm('לבטל את המניין? מי שנרשם יקבל הודעה.')) return;
+    try { await api('mnCancel', {id:b.dataset.id, sec:mnDev()}); toast('המניין בוטל'); await sync(true); mnList.redraw && mnList.redraw(); }
+    catch (er) { toast(er.message); }
+  }
+});
+$('#mnFab').onclick = () => mnList();
+if (location.hash === '#minyan') { history.replaceState(null, '', '#today'); setTimeout(mnList, 300); }
+
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { if (b.tagName === 'BUTTON' || b.dataset.a === 'ovClose') f(b, e); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 document.addEventListener('input', e => {

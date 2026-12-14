@@ -1,5 +1,5 @@
 /* אלון מורה – שמירת האפליקציה לשימוש בלי אינטרנט ועדכון אוטומטי */
-const CACHE = 'alon-moreh-v4';
+const CACHE = 'alon-moreh-v5';
 const PAGE = './index.html';
 const SHELL = [PAGE, './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdn.jsdelivr.net/npm/@hebcal/core@5.8.0/dist/bundle.min.js'];
@@ -44,5 +44,24 @@ self.addEventListener('fetch', e => {
     const net = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()); return res; }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
     return (await net) || Response.error();
+  }));
+});
+
+/* התראות – הודעה שמגיעה מהשרת (מניין חדש, יש מניין, מניין בוטל) */
+self.addEventListener('push', e => {
+  let d = {};
+  try { const j = e.data ? e.data.json() : {}; d = j.data || j.notification || j; } catch { d = {body: e.data ? e.data.text() : ''}; }
+  const title = d.title || 'אלון מורה';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '', icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl', lang: 'he',
+    tag: d.tag || undefined, renotify: !!d.tag, data: {url: d.url || './#minyan'}
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './#minyan', self.location).href;
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    for (const c of list) if (c.url.startsWith(self.registration.scope)) { c.navigate(url).catch(() => {}); return c.focus(); }
+    return self.clients.openWindow(url);
   }));
 });

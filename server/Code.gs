@@ -15,7 +15,7 @@ const ADMIN_CODE = '0000';   // ← להחליף בקוד אישי לפני שמ
 const ALPHON_CODE = '156';
 
 /* ---------------- מפתחות הנתונים ---------------- */
-const PUBLIC_KEYS = ['settings', 'shuls', 'rtTable', 'lessons', 'gemachim', 'yad', 'emergency', 'mikvaot'];
+const PUBLIC_KEYS = ['settings', 'shuls', 'rtTable', 'lessons', 'gemachim', 'yad', 'emergency', 'mikvaot', 'minyanim'];
 const PRIVATE_KEYS = ['people', 'users', 'secret'];
 
 /* ---------------- הקמה ראשונית ---------------- */
@@ -288,6 +288,13 @@ function handle_(r) {
       }
       return {ok: true, url: url};
     }
+    /* מניינים והתראות – פתוח לכולם */
+    case 'mnCreate': return mnCreate_(r);
+    case 'mnJoin': return mnJoin_(r);
+    case 'mnLeave': return mnLeave_(r);
+    case 'mnCancel': return mnCancel_(r, u);
+    case 'mnWatch': return mnWatch_(r);
+    case 'pushSub': return pushSub_(r);
     default: throw new Error('פעולה לא מוכרת');
   }
   bump_();
@@ -356,4 +363,141 @@ function seedData_() {
     users: [{id: uid(), code: ADMIN_CODE, name: ADMIN_NAME, type: 'admin'}],
     secret: {alCode: ALPHON_CODE}
   };
+}
+
+/* ---------------- ארגון מניין – פתוח לכולם, בלי קוד ---------------- */
+const MN_T = {shacharit: 'שחרית', mincha: 'מנחה', arvit: 'ערבית'};
+function clean_(s, n) { return String(s == null ? '' : s).replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n); }
+function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'am|' + String(s))); }
+function mnAt_(m) { return Utilities.parseDate(m.date + ' ' + m.time, 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm').getTime(); }
+function mnTot_(m) { return (m.ppl || []).reduce((a, p) => a + (+p.c || 1), 0); }
+function mnLoad_() {
+  const now = Date.now();
+  const list = (read_('minyanim') || []).filter(m => { try { return mnAt_(m) > now - 3 * 3600e3; } catch (e) { return false; } });
+  return list;
+}
+function mnSec_() { return read_('mnsec') || {}; }
+function mnSecOk_(sec, h) { return !!h && !!sec && String(sec).length >= 16 && hash_(sec) === h; }
+function mnPerson_(r) {
+  const n = clean_(r.n, 30), c = Math.round(+r.c || 1);
+  if (n.length < 2) throw new Error('נא לכתוב שם');
+  if (c < 1 || c > 9) throw new Error('מספר המגיעים – בין 1 ל-9');
+  if (!r.sec || String(r.sec).length < 16) throw new Error('בקשה לא תקינה');
+  return {n: n, c: c};
+}
+function mnSave_(list, sec) {
+  const ids = {}; list.forEach(m => ids[m.id] = 1);
+  Object.keys(sec).forEach(k => { if (!ids[k.split('|')[0]]) delete sec[k]; });
+  write_('minyanim', list); write_('mnsec', sec);
+  const p = read_('push') || {tokens: {}, watch: {}};
+  Object.keys(p.watch || {}).forEach(k => { if (!ids[k]) delete p.watch[k]; });
+  write_('push', p);
+}
+function mnLabel_(m) { return MN_T[m.t] + ' ' + m.time + ' · ' + m.place; }
+function mnCreate_(r) {
+  const it = r.item || {};
+  if (!MN_T[it.t]) throw new Error('יש לבחור תפילה');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(it.date || '') || !/^\d{2}:\d{2}$/.test(it.time || '')) throw new Error('תאריך או שעה לא תקינים');
+  const place = clean_(it.place, 60); if (place.length < 2) throw new Error('נא לכתוב מקום');
+  const at = mnAt_(it), now = Date.now();
+  if (at < now - 15 * 60e3 || at > now + 3 * 864e5) throw new Error('אפשר לארגן מניין להיום או למחר');
+  const who = mnPerson_(r);
+  const cache = CacheService.getScriptCache(), dk = 'mnc|' + hash_(r.sec).slice(0, 20), hk = 'mnh|' + Math.floor(now / 3600e3);
+  if (cache.get(dk)) throw new Error('אפשר לארגן מניין חדש פעם בעשר דקות');
+  if (+(cache.get(hk) || 0) >= 8) throw new Error('הרבה מניינים נפתחו בשעה האחרונה. נסו שוב מאוחר יותר');
+  cache.put(dk, '1', 600); cache.put(hk, String(+(cache.get(hk) || 0) + 1), 3700);
+  const list = mnLoad_(); if (list.length >= 30) throw new Error('יש כרגע יותר מדי מניינים פתוחים');
+  if (list.some(m => m.t === it.t && m.date === it.date && m.time === it.time && m.place === place)) throw new Error('מניין כזה כבר קיים – אפשר להצטרף אליו');
+  const id = Utilities.getUuid().slice(0, 8), pid = Utilities.getUuid().slice(0, 8);
+  const m = {id: id, t: it.t, date: it.date, time: it.time, place: place, note: clean_(it.note, 80), ppl: [{id: pid, n: who.n, c: who.c}], created: now};
+  list.push(m);
+  const sec = mnSec_(); sec[id] = hash_(r.sec); sec[id + '|' + pid] = hash_(r.sec);
+  mnSave_(list, sec);
+  if (r.tok) pushWatch_(id, r.tok, false);
+  bump_();
+  pushAll_({title: 'מתארגן מניין – ' + MN_T[m.t] + ' ' + m.time, body: m.place + (m.date !== Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd') ? ' (מחר)' : '') + ' · רשומים ' + who.c + '/10. מגיעים? הירשמו באפליקציה', tag: 'mn-' + id, url: './#minyan'}, r.tok);
+  return {ok: true, id: id, pid: pid, ver: ver_()};
+}
+function mnJoin_(r) {
+  const list = mnLoad_(), m = list.find(x => x.id === r.id); if (!m) throw new Error('המניין כבר לא פעיל');
+  const who = mnPerson_(r), sec = mnSec_(), before = mnTot_(m);
+  let p = r.pid && m.ppl.find(x => x.id === r.pid);
+  if (p) { if (!mnSecOk_(r.sec, sec[m.id + '|' + p.id])) throw new Error('אפשר לעדכן רק את ההרשמה שלך'); p.n = who.n; p.c = who.c; }
+  else {
+    if (m.ppl.length >= 30) throw new Error('המניין מלא');
+    p = {id: Utilities.getUuid().slice(0, 8), n: who.n, c: who.c}; m.ppl.push(p); sec[m.id + '|' + p.id] = hash_(r.sec);
+  }
+  mnSave_(list, sec);
+  if (r.tok) pushWatch_(m.id, r.tok, false);
+  bump_();
+  const after = mnTot_(m);
+  if (before < 10 && after >= 10) pushWatchers_(m.id, {title: 'יש מניין! ✓', body: mnLabel_(m), tag: 'mn-' + m.id, url: './#minyan'});
+  return {ok: true, pid: p.id, full: after >= 10, ver: ver_()};
+}
+function mnLeave_(r) {
+  const list = mnLoad_(), m = list.find(x => x.id === r.id); if (!m) return {ok: true, ver: ver_()};
+  const sec = mnSec_();
+  if (!mnSecOk_(r.sec, sec[m.id + '|' + r.pid])) throw new Error('אפשר לבטל רק את ההרשמה שלך');
+  m.ppl = m.ppl.filter(x => x.id !== r.pid); delete sec[m.id + '|' + r.pid];
+  const out = m.ppl.length ? list : list.filter(x => x.id !== m.id);
+  mnSave_(out, sec); bump_();
+  return {ok: true, ver: ver_()};
+}
+function mnCancel_(r, u) {
+  const list = mnLoad_(), m = list.find(x => x.id === r.id); if (!m) return {ok: true, ver: ver_()};
+  const sec = mnSec_();
+  if (!(u && u.type === 'admin') && !mnSecOk_(r.sec, sec[m.id])) throw new Error('רק מי שארגן יכול לבטל');
+  pushWatchers_(m.id, {title: 'המניין בוטל', body: mnLabel_(m), tag: 'mn-' + m.id, url: './#minyan'});
+  mnSave_(list.filter(x => x.id !== m.id), sec); bump_();
+  return {ok: true, ver: ver_()};
+}
+
+/* ---------------- התראות (Firebase Cloud Messaging) ---------------- */
+function okTok_(t) { return typeof t === 'string' && t.length > 20 && t.length < 400 && /^[\w:.-]+$/.test(t); }
+function pushSub_(r) {
+  if (!okTok_(r.tok)) throw new Error('בקשה לא תקינה');
+  const p = read_('push') || {tokens: {}, watch: {}};
+  p.tokens = p.tokens || {};
+  if (!p.tokens[r.tok] && Object.keys(p.tokens).length >= 3000) throw new Error('יותר מדי מנויים');
+  p.tokens[r.tok] = {all: !!r.all, t: Date.now()};
+  write_('push', p);
+  return {ok: true};
+}
+function pushWatch_(id, tok, off) {
+  if (!okTok_(tok)) return;
+  const p = read_('push') || {tokens: {}, watch: {}}; p.watch = p.watch || {}; p.tokens = p.tokens || {};
+  const w = p.watch[id] || [];
+  p.watch[id] = off ? w.filter(x => x !== tok) : (w.indexOf(tok) < 0 ? w.concat([tok]).slice(-60) : w);
+  if (!p.tokens[tok]) p.tokens[tok] = {all: false, t: Date.now()};
+  write_('push', p);
+}
+function mnWatch_(r) {
+  if (!(mnLoad_().some(m => m.id === r.id))) throw new Error('המניין כבר לא פעיל');
+  pushWatch_(r.id, r.tok, !!r.off); return {ok: true};
+}
+function pushAll_(msg, except) {
+  const p = read_('push') || {}; const t = Object.keys(p.tokens || {}).filter(k => p.tokens[k].all && k !== except);
+  sendPush_(t, msg);
+}
+function pushWatchers_(id, msg) { const p = read_('push') || {}; sendPush_((p.watch || {})[id] || [], msg); }
+function sendPush_(tokens, msg) {
+  const pid = PropertiesService.getScriptProperties().getProperty('FCM_PROJECT');
+  if (!pid || !tokens.length) return;
+  const auth = 'Bearer ' + ScriptApp.getOAuthToken();
+  const reqs = tokens.map(tok => ({
+    url: 'https://fcm.googleapis.com/v1/projects/' + pid + '/messages:send', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: {Authorization: auth, 'x-goog-user-project': pid},
+    payload: JSON.stringify({message: {token: tok, data: {title: msg.title, body: msg.body, tag: msg.tag || '', url: msg.url || ''},
+      webpush: {headers: {Urgency: 'high', TTL: '3600'}}}})
+  }));
+  const bad = [];
+  for (let i = 0; i < reqs.length; i += 50) {
+    const res = UrlFetchApp.fetchAll(reqs.slice(i, i + 50));
+    res.forEach((x, j) => { const c = x.getResponseCode(); if (c === 404 || (c === 400 && /UNREGISTERED/.test(x.getContentText()))) bad.push(tokens[i + j]); else if (c >= 300) console.log('push ' + c + ' ' + x.getContentText().slice(0, 300)); });
+  }
+  if (bad.length) {
+    const p = read_('push') || {tokens: {}, watch: {}};
+    bad.forEach(t => { delete (p.tokens || {})[t]; Object.keys(p.watch || {}).forEach(k => p.watch[k] = p.watch[k].filter(x => x !== t)); });
+    write_('push', p);
+  }
 }
