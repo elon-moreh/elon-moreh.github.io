@@ -252,6 +252,9 @@ main{padding:18px 0 10px}
 .fbadge{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;border-radius:12px;background:#0b6f89;color:#fff;font-size:13px;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 3px var(--card)}
 @media(min-width:900px){.fab{bottom:28px;left:28px;width:84px;height:84px;font-size:16px}}
 .mnl{display:grid;gap:10px}
+.mntip{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#e9f9ee;color:#166534;font-weight:700;font-size:14.5px;line-height:1.45}
+.btn.wa{background:#25d366;color:#fff;border-color:#25d366}.btn.wa svg{color:#fff}
+@media(prefers-color-scheme:dark){.mntip{background:#123a22;color:#86efac}}
 .mn{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:7px}
 .mn.full{border-color:#16a34a;background:linear-gradient(0deg,rgba(22,163,74,.06),rgba(22,163,74,.06)),var(--card)}
 .mnh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.mnh>div{display:flex;flex-direction:column}
@@ -262,7 +265,7 @@ main{padding:18px 0 10px}
 .mn.full .mnbar i{background:#16a34a}
 .mns{margin:0;font-size:14.5px;font-weight:600}.mn.full .mns{color:#15803d}
 .mna{display:flex;flex-wrap:wrap;gap:6px}.mna .btn.on{background:var(--tint);color:var(--brand);border-color:var(--brand)}
-.chk{display:flex!important;align-items:center;gap:10px;font-weight:600;margin-top:10px}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--brand)}
+.chk{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;font-weight:600;margin-top:10px}.chk input,.form .chk input{width:22px!important;height:22px!important;min-height:0!important;padding:0!important;flex:none;margin:0;accent-color:var(--brand)}
 .row2{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:end}
 .blk h4 .lnk{border:0;background:none;color:var(--brand);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:0}
 
@@ -1330,6 +1333,8 @@ const mnTot = m => (m.ppl || []).reduce((a, p) => a + (+p.c || 1), 0);
 const mnActive = () => (S.minyanim || []).filter(m => mnAt(m) > Date.now() - 40 * 60000).sort((a, b) => mnAt(a) - mnAt(b));
 const mnDay = m => { const t = key(today()), tm = key(new Date(today().getTime() + 864e5)); return m.date === t ? 'היום' : m.date === tm ? 'מחר' : fromKey(m.date).toLocaleDateString('he-IL', {weekday:'long', day:'numeric', month:'numeric'}); };
 let mnOpen = false;
+const mnShare = m => 'https://wa.me/?text=' + encodeURIComponent(`🙏 מתארגן מניין ל${MN_T[m.t]} – ${mnDay(m)} בשעה ${m.time}, ${m.place}.\nרשומים כרגע ${mnTot(m)} מתוך 10.\nמגיעים? הירשמו באפליקציה של הישוב:\n${location.origin}/#minyan`);
+const MN_TIP = '<p class="mntip">📣 מומלץ לפרסם בקבוצות הווטסאפ היישוביות שמארגנים מניין חדש באפליקציה!</p>';
 function mnCard(m, compact) {
   const tot = mnTot(m), full = tot >= 10, mine = mnMine()[m.id], pct = Math.min(100, tot * 10);
   const isOrg = mine && (m.ppl || [])[0] && m.ppl[0].id === mine;
@@ -1342,6 +1347,7 @@ function mnCard(m, compact) {
     ${m.note && !compact ? `<p class="note" style="margin:0">${esc(m.note)}</p>` : ''}
     <div class="mna">${mine ? `<button class="btn sm" data-a="mnJoin" data-id="${esc(m.id)}">עדכון ההגעה שלי</button>` : `<button class="btn pri sm" data-a="mnJoin" data-id="${esc(m.id)}">${I.plus}אני מגיע</button>`}
       ${!compact && pushOk() && !full ? `<button class="btn sm ${watching ? 'on' : ''}" data-a="mnWatch" data-id="${esc(m.id)}">${I.bell}${watching ? 'תקבלו התראה' : 'התראה כשיש מניין'}</button>` : ''}
+      ${!compact && !full ? `<a class="btn sm wa" href="${mnShare(m)}" target="_blank" rel="noopener">${I.wa}שיתוף בווטסאפ</a>` : ''}
       ${!compact && (isOrg || can('admin')) ? `<button class="btn sm ghost" data-a="mnCancel" data-id="${esc(m.id)}">ביטול המניין</button>` : ''}</div>
   </article>`;
 }
@@ -1358,7 +1364,7 @@ function mnList() {
   const draw = () => {
     const l = mnActive(), sub = ls.get('am-push') || {};
     return `<div class="mnl">${l.map(m => mnCard(m)).join('') || '<div class="empty">אין כרגע מניין שמתארגן.<br>צריכים מניין? ארגנו אחד – וכולם יוכלו להצטרף.</div>'}</div>
-      <button class="btn pri" data-a="mnNew" style="width:100%;justify-content:center;font-size:17px;padding:13px;margin-top:12px">${I.plus}ארגון מניין חדש</button>
+      <button class="btn pri" data-a="mnNew" style="width:100%;justify-content:center;font-size:17px;padding:13px;margin-top:12px">${I.plus}ארגון מניין חדש</button>${MN_TIP}
       ${pushOk() ? `<label class="chk"><input type="checkbox" id="mnAll" ${sub.all ? 'checked' : ''}> שלחו לי התראה בכל פעם שמישהו מארגן מניין</label>` : (PUSH_CFG ? '<p class="hint">להתראות באייפון – יש להוסיף את האתר למסך הבית ולפתוח משם.</p>' : '')}`;
   };
   modal('ארגון מניין', `<div id="mnBody">${draw()}</div>`, el => {
@@ -1380,6 +1386,7 @@ function mnNew() {
     <label>כמה מגיעים איתך (כולל אותך)<input type="number" name="c" min="1" max="9" value="1" inputmode="numeric"></label>
     <label>הערה (לא חובה)<input name="note" maxlength="80" placeholder="למשל: מניין לאזכרה, לפני הנסיעה…"></label>
     ${pushOk() ? '<label class="chk"><input type="checkbox" name="w" checked> שלחו לי התראה כשיש מניין</label>' : ''}
+    ${MN_TIP}
     <div class="mfoot"><span></span><div class="r"><button type="button" class="btn" data-a="mnList">חזרה</button><button class="btn pri">פרסום המניין</button></div></div></form>`, el => {
     const f = el.querySelector('#mnf'); let t = t0, day = 0;
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { t = b.dataset.t; el.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -1394,7 +1401,7 @@ function mnNew() {
         const r = await api('mnCreate', {item, n:f.n.value.trim(), c:+f.c.value || 1, sec:mnDev(), tok});
         const mine = mnMine(); mine[r.id] = r.pid; ls.set('am-mn', mine);
         if (tok) ls.set('am-watch', [...(ls.get('am-watch') || []), r.id]);
-        toast('המניין פורסם'); await sync(true); mnList();
+        toast('המניין פורסם – עכשיו כדאי לשתף בווטסאפ'); await sync(true); mnList();
       } catch (er) { toast(er.message === 'Failed to fetch' ? 'אין חיבור לאינטרנט' : er.message); btn.disabled = false; }
     };
   });
