@@ -224,6 +224,29 @@ main{padding:18px 0 10px}
 .modal h2{font-size:26px}
 .form{display:grid;gap:12px}
 [hidden]{display:none!important}
+.tlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:8px}
+.tlsec{font-size:19px;font-weight:900;margin:18px 4px 10px;display:flex;align-items:center;gap:8px}.tlsec::before{content:'';width:10px;height:22px;border-radius:5px;background:#0b6f89}.tlsec.girls::before{background:#c0567d}.tlsec small{font-weight:600;color:var(--mute);font-size:15px}
+.tl{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;border-top:5px solid #0b6f89}
+.tl.girls{border-top-color:#c0567d}
+.tlh{display:flex;justify-content:space-between;align-items:center}.tlh .ic{width:38px;height:38px}.tlh .ic.on{background:var(--brand);color:#fff}
+.tlage{font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px;background:#e2f2f6;color:#0b6f89}.tl.girls .tlage{background:#f8e5ec;color:#9c3d61}
+.tl h3{margin:2px 0 0;font-size:19px;font-weight:800;line-height:1.25}.tlt{margin:0;color:var(--mute);font-weight:600}
+.tlwhen{display:flex;align-items:baseline;gap:10px}.tlwhen b{font-size:24px;font-weight:900;color:var(--ink)}.tlwhen span{color:var(--mute);font-weight:600}
+.tlses{list-style:none;margin:0;padding:0;display:grid;gap:4px}.tlses li{display:flex;gap:10px;align-items:baseline}.tlses b{font-size:18px;min-width:52px}.tlses span{color:var(--mute);font-size:14.5px}
+.tlp{margin:0;display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.tlp span{color:var(--mute);white-space:nowrap}
+.tlmsg{margin:0;background:#fff4d6;color:#7a4f00;border-radius:10px;padding:8px 10px;font-weight:700;font-size:14.5px}
+.tl .btn.sm{align-self:flex-start;margin-top:auto}
+.tlann{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:6px;scrollbar-width:none}.tlann::-webkit-scrollbar{display:none}
+.tla{flex:0 0 min(320px,85%);background:linear-gradient(135deg,#fff7e6,#fdebd0);border-radius:18px;padding:12px;display:flex;gap:12px;position:relative;border:1px solid #f3d9a8}
+.tla .tlimg{flex:0 0 96px;border:0;padding:0;background:none;cursor:pointer}.tla img{width:96px;height:128px;object-fit:cover;border-radius:10px;display:block}
+.tlat{display:flex;flex-direction:column;gap:4px;min-width:0}.tlat b{font-size:16.5px;color:#7a4f00}.tlat p{margin:0;font-size:14.5px;color:#4a3a1a;white-space:pre-line}
+.tla .ic{position:absolute;top:6px;left:6px;width:34px;height:34px}
+.tladd{flex:0 0 auto;align-self:center}
+.tltools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tltools .search{flex:1;min-width:200px}
+.tlc{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:12px 16px}.tlc>div{display:flex;flex-direction:column}.tlc b{font-size:17px}
+.tlfs{border:1px solid var(--line);border-radius:12px;padding:6px 12px 10px;margin:0}.tlfs legend{font-weight:800;padding:0 6px}.tlfs .chk{margin-top:6px}
+@media(prefers-color-scheme:dark){.tla{background:linear-gradient(135deg,#3a2f17,#2f2614);border-color:#5a4720}.tlat b{color:#f5c56b}.tlat p{color:#e8dcc0}.tlmsg{background:#3a2f17;color:#f5c56b}.tlage{background:#0e3a46;color:#9fe0ef}.tl.girls .tlage{background:#45222f;color:#f1a7c2}}
+
 .fab{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:29;width:70px;height:70px;border-radius:50%;border:0;cursor:pointer;color:#fff;font:inherit;font-weight:800;font-size:14px;line-height:1.15;background:linear-gradient(145deg,#f59e0b,#ea7a0c);box-shadow:0 8px 20px rgba(234,122,12,.4),0 0 0 4px var(--card);display:grid;place-items:center;text-align:center}
 .fab:active{transform:scale(.95)}
 .fbadge{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;border-radius:12px;background:#0b6f89;color:#fff;font-size:13px;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 3px var(--card)}
@@ -397,6 +420,7 @@ const I = {
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.3" fill="currentColor"/></svg>',
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z"/><path d="M12 6.5V19"/></svg>',
   heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>',
+  kid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 5l9 4.5-9 4.5Z"/><path d="M7 11.5V16c1.4 1.3 3.1 2 5 2s3.6-.7 5-2v-4.5"/><path d="M21 9.5V15"/></svg>',
   med:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
   ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.5 14.2c2.3.2 3.9 1.7 4.4 4.3"/></svg>',
   drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11Z"/><path d="M9 15a3 3 0 0 0 3 3" stroke-linecap="round"/></svg>',
@@ -541,7 +565,7 @@ const PT = {shacharit:'שחרית', mincha:'מנחה', arvit:'ערבית'};
 const toMin = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 /* ---------- נתונים: שרת + שמירה במכשיר ---------- */
 const API = 'https://script.google.com/macros/s/AKfycbzdFfsPHCMG-3MzfKO-uYk3hQgApKJ6V819a5LiwBa6UFN0thPR3JSYnacJsTQWA-mM/exec';
-const EMPTY = {settings:{candle:30, ann:[], cats:[]}, shuls:[], rtTable:[], lessons:[], recs:[], gemachim:[], minyanim:[],
+const EMPTY = {settings:{candle:30, ann:[], cats:[]}, shuls:[], rtTable:[], lessons:[], recs:[], gemachim:[], minyanim:[], talmud:{},
   yad:{slots:[{n:'בוקר', from:'08:30'}, {n:'אחר הצהריים וערב', from:'14:00'}, {n:'חירום', from:'22:00', em:1}], info:{}, kon:[], shifts:{}}, emergency:[], mikvaot:[]};
 const ls = {get:k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del:k => { try { localStorage.removeItem(k); } catch {} }};
 let S, VER = '0', lastSync = 0, online = true, PRIV = null;
@@ -578,14 +602,14 @@ async function commit(action, body, msg) {
 }
 const settingsObj = () => ({candle:S.candle, ann:S.ann, cats:S.cats});
 /* ---------- הרשאות ---------- */
-const ROLES = {admin:'מנהל', gabbai:'גבאי', lessons:'מעלה שיעורים', konen:'כונן יד שרה'};
+const ROLES = {admin:'מנהל', gabbai:'גבאי', lessons:'מעלה שיעורים', talmud:'מלמד/ת בתלמוד תורה', konen:'כונן יד שרה'};
 let role = ls.get('am-role');
 const can = what => !!role && (role.type === 'admin' || (what.startsWith('shul:') ? role.type === 'gabbai' && (role.shul === '*' || role.shul === what.slice(5)) : role.type === what));
 
 /* ---------- מצב תצוגה ---------- */
 // יד שרה מוסתרת כרגע (YAD_ON). הנתונים נשמרים בשרת – כדי להחזיר משנים ל-true
 const YAD_ON = false;
-const VIEWS = [['today','היום',I.cal], ['gemach','גמ״חים',I.heart], ['midrash','שיעורים',I.book,'mid'], ...(YAD_ON ? [['yad-sarah','יד שרה',I.med]] : []), ['alphon','אלפון',I.ppl], ['mikvaot','מקוואות',I.drop]];
+const VIEWS = [['today','היום',I.cal], ['gemach','גמ״חים',I.heart], ['midrash','שיעורים',I.book,'mid'], ['talmud','תלמוד',I.kid], ...(YAD_ON ? [['yad-sarah','יד שרה',I.med]] : []), ['alphon','אלפון',I.ppl], ['mikvaot','מקוואות',I.drop]];
 let alOpen = !!ls.get('am-al');
 const st = {sub:'', par:'', mshul:'', view:'today', sel:today(), cal:'month', dtab:'tfilot', pmode:'time', ptype:'', pshul:'', pfrom:'', pto:'', q:'', cat:'', rabbi:'', media:'', sort:'new', aq:'', al:''};
 try { const c = localStorage.getItem('am-cal'); if (c) st.cal = c; } catch {}
@@ -970,10 +994,10 @@ function renderAlphon() {
 function render() {
   renderTop(); try { mnFab(); } catch {}
   const m = $('#main');
-  m.innerHTML = ({today:renderToday, luach:renderLuach, midrash:renderMidrash, gemach:renderGemach, 'yad-sarah':renderYad, alphon:renderAlphon, mikvaot:renderMikvaot}[st.view])() +
+  m.innerHTML = ({today:renderToday, luach:renderLuach, midrash:renderMidrash, gemach:renderGemach, talmud:renderTalmud, 'yad-sarah':renderYad, alphon:renderAlphon, mikvaot:renderMikvaot}[st.view])() +
     `<p class="sync">${online ? '' : '<span class="off">אין חיבור לאינטרנט – מוצג המידע האחרון שנשמר. </span>'}${lastSync ? 'עודכן ' + (key(new Date(lastSync)) === key(today()) ? 'היום ב-' : new Date(lastSync).toLocaleDateString('he-IL') + ' ') + hm(new Date(lastSync)) : 'טוען נתונים…'}</p>`;
 }
-const ALLV = ['today', 'luach', 'midrash', 'gemach', ...(YAD_ON ? ['yad-sarah'] : []), 'alphon', 'mikvaot'];
+const ALLV = ['today', 'luach', 'midrash', 'talmud', 'gemach', ...(YAD_ON ? ['yad-sarah'] : []), 'alphon', 'mikvaot'];
 function route() { const h = location.hash.slice(1); st.view = ALLV.includes(h) ? h : 'today'; if (st.view === 'alphon') loadPeople(); if (st.view === 'today' || st.view === 'luach') {} render(); window.scrollTo(0, 0); }
 
 /* ---------- חלונות ---------- */
@@ -1297,7 +1321,7 @@ const A = {
 /* ---------- ארגון מניין – פתוח לכולם ---------- */
 const MN_T = {shacharit:'שחרית', mincha:'מנחה', arvit:'ערבית'};
 // הגדרות Firebase להתראות. כל עוד אין הגדרות – המניינים עובדים, רק בלי התראות
-const PUSH_CFG = null;
+const PUSH_CFG = {apiKey:'AIzaSyCVIwmWJyseGb1GjvISZDeT6Gwlo-TNdBw', authDomain:'elon-moreh.firebaseapp.com', projectId:'elon-moreh', storageBucket:'elon-moreh.firebasestorage.app', messagingSenderId:'1008646381033', appId:'1:1008646381033:web:f94c517011f85a50e23f78', vapidKey:'BI9MlVGJ-modyVmkjxDgCcHHXPo3_zYPyNDW54DF55fe6Awr4jpBPd-6gTohZGiJcQMSjW-fT-6TC3itqZY70K4'};
 const pushOk = () => !!(PUSH_CFG && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
 const mnDev = () => { let s = ls.get('am-dev'); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); ls.set('am-dev', s); } return s; };
 const mnMine = () => ls.get('am-mn') || {};
@@ -1409,7 +1433,7 @@ async function pushToken() {
   if (perm !== 'granted') throw new Error('ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן');
   const v = '10.14.1';
   const [{initializeApp, getApps}, {getMessaging, getToken}] = await Promise.all([import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`), import(`https://www.gstatic.com/firebasejs/${v}/firebase-messaging.js`)]);
-  const app = getApps()[0] || initializeApp(PUSH_CFG);
+  const {vapidKey, ...fb} = PUSH_CFG; const app = getApps()[0] || initializeApp(fb);
   const tok = await getToken(getMessaging(app), {vapidKey:PUSH_CFG.vapidKey, serviceWorkerRegistration:await navigator.serviceWorker.ready});
   if (!tok) throw new Error('לא התקבל אישור להתראות');
   ls.set('am-push', {...(ls.get('am-push') || {}), tok});
@@ -1439,10 +1463,129 @@ Object.assign(A, {
 $('#mnFab').onclick = () => mnList();
 if (location.hash === '#minyan') { history.replaceState(null, '', '#today'); setTimeout(mnList, 300); }
 
+/* ---------- תלמוד תורה ---------- */
+const TLG = {boys:'בנים', girls:'בנות'};
+const tlData = () => { const t = S.talmud || {}; return {title:t.title || 'תלמוד תורה', contact:t.contact || null, ann:t.ann || [], groups:t.groups || []}; };
+const tlSubs = () => ls.get('am-tl') || {groups:[], ann:false};
+const tlImg = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1600';
+function tlCard(g) {
+  const f = tlSubs().groups.includes(g.id), ed = can('talmud');
+  const when = g.ses && g.ses.length ? `<ul class="tlses">${g.ses.map(s => `<li><b>${esc(s.t || '')}</b><span>${s.d ? 'יום ' + esc(s.d) : ''}${s.n ? ' · ' + esc(s.n) : ''}${s.w ? ' · ' + esc(s.w) : ''}</span></li>`).join('')}</ul>`
+    : `<div class="tlwhen"><b>${esc(g.time || '')}</b>${g.days ? `<span>${g.days.length < 3 ? 'יום' : 'ימים'} ${esc(g.days)}</span>` : ''}</div>`;
+  return `<article class="tl ${g.g}">
+    <div class="tlh"><span class="tlage">${esc(g.age || '')}</span>${pushOk() ? `<button class="ic ${f ? 'on' : ''}" data-a="tlFollow" data-id="${esc(g.id)}" aria-label="${f ? 'ביטול התראות לקבוצה' : 'קבלת התראות על שינויים בקבוצה'}" aria-pressed="${f}">${I.bell}</button>` : ''}</div>
+    ${g.msg ? `<p class="tlmsg">${esc(g.msg)}</p>` : ''}
+    <h3>${esc(g.subj || 'שיעור תורה')}</h3>
+    ${g.teacher ? `<p class="tlt">${esc(g.teacher)}</p>` : ''}
+    ${when}
+    <p class="tlp">${g.place ? `📍 ${esc(g.place)}` : ''}${g.price ? `<span>₪${esc(g.price)}</span>` : ''}</p>
+    ${g.notes ? `<p class="note" style="margin:0">${esc(g.notes)}</p>` : ''}
+    ${ed ? `<button class="btn sm" data-a="tlEdit" data-id="${esc(g.id)}">${I.edit}עדכון פרטים</button>` : ''}
+  </article>`;
+}
+function renderTalmud() {
+  const t = tlData(), q = (st.tq || '').trim(), sex = st.tg || '';
+  const today0 = key(today());
+  const ann = t.ann.filter(a => !a.until || a.until >= today0);
+  const list = t.groups.filter(g => (!sex || g.g === sex) && (!q || [g.age, g.subj, g.teacher, g.place, g.days].join(' ').includes(q))).sort((a, b) => (a.g === b.g ? 0 : a.g === 'boys' ? -1 : 1) || (a.ord || 0) - (b.ord || 0));
+  const sec = k => { const l = list.filter(g => g.g === k); return l.length ? `<h3 class="tlsec ${k}">${TLG[k]}${k === 'girls' && l.every(g => g.place === l[0].place) && l[0].place ? ` <small>· ${esc(l[0].place)}</small>` : ''}</h3><div class="tlgrid">${l.map(tlCard).join('')}</div>` : ''; };
+  const c = t.contact;
+  return `<div class="sec-h"><div><h2>${esc(t.title)}</h2><p>שיעורים לילדים ולנוער אחר הצהריים – בנים ובנות</p></div>
+    <div class="r">${pushOk() ? `<button class="btn" data-a="tlNotify">${I.bell}התראות</button>` : ''}${can('talmud') ? `<button class="btn pri" data-a="tlEdit" data-id="">${I.plus}קבוצה</button>` : ''}</div></div>
+  ${ann.length || can('admin') ? `<section class="tlann">${ann.map(a => `<article class="tla">${a.img ? `<button class="tlimg" data-a="tlFlyer" data-id="${esc(a.id)}"><img src="${tlImg(a.img)}" alt="${esc(a.title || 'פלייר')}" loading="lazy"></button>` : ''}<div class="tlat">${a.title ? `<b>${esc(a.title)}</b>` : ''}${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">לפרטים ›</a>` : ''}</div>${can('admin') ? `<button class="ic" data-a="tlAnn" data-id="${esc(a.id)}" aria-label="עריכה">${I.edit}</button>` : ''}</article>`).join('')}
+    ${can('admin') ? `<button class="btn tladd" data-a="tlAnn" data-id="">${I.plus}הודעה או פלייר</button>` : ''}</section>` : ''}
+  <div class="card tools tltools"><div class="seg" role="group">${[['', 'הכול'], ['boys', 'בנים'], ['girls', 'בנות']].map(([v, n]) => `<button data-a="tlSex" data-v="${v}" aria-pressed="${sex === v}">${n}</button>`).join('')}</div>
+    <label class="search">${I.search}<input id="tq" type="search" placeholder="חיפוש: כיתה, נושא, מלמד, מקום" value="${esc(q)}"></label></div>
+  ${sec('boys')}${sec('girls')}
+  ${!list.length ? '<div class="empty">לא נמצאו קבוצות</div>' : ''}
+  ${c && c.p ? `<div class="card tlc"><div><span class="note">${esc(c.lbl || 'לפרטים והרשמה')}</span><b>${esc(c.n)}</b></div><span class="acts3"><a class="ic call" href="tel:${telD(c.p)}" aria-label="חיוג">${I.phone}</a><a class="ic wa" href="${waL(c.p)}" target="_blank" rel="noopener" aria-label="וואטסאפ">${I.wa}</a></span></div>` : ''}
+  ${can('admin') ? '<p style="text-align:center"><button class="btn sm ghost" data-a="tlInfo">עריכת כותרת ואיש קשר</button></p>' : ''}`;
+}
+async function tlPushSave() {
+  const s = tlSubs(), tok = await pushToken();
+  await api('tlSub', {tok, groups:s.groups, ann:s.ann});
+}
+function tlEdit(id) {
+  const t = tlData(), g = t.groups.find(x => x.id === id);
+  formModal(g ? 'עדכון קבוצה' : 'קבוצה חדשה', [
+    {k:'g', l:'בנים / בנות', t:'select', o:[['boys', 'בנים'], ['girls', 'בנות']]},
+    {k:'age', l:'גיל / כיתה', r:1, h:'למשל: כיתה ג׳, כיתות ד׳-ז׳'},
+    {k:'subj', l:'מה לומדים'}, {k:'teacher', l:'מלמד/ת'}, {k:'place', l:'מקום'},
+    {k:'days', l:'ימים', h:'למשל: א-ה, או א, ג, ה'}, {k:'time', l:'שעה', t:'time'}, {k:'price', l:'מחיר לחודש (₪)', t:'number'},
+    {k:'ses', l:'כמה מפגשים שונים (לא חובה)', t:'textarea', h:'מפגש בכל שורה: יום | שעה | מלמד/ת | שם הקבוצה. כשממלאים כאן – מוצג במקום הימים והשעה'},
+    {k:'msg', l:'הודעה לקבוצה', h:'למשל: היום אין שיעור. מי שעוקב אחרי הקבוצה יקבל התראה'},
+    {k:'notes', l:'פרטים נוספים', t:'textarea'}],
+    g ? {...g, ses:(g.ses || []).map(s => [s.d, s.t, s.w, s.n].join(' | ')).join('\n')} : {g:'boys'},
+    o => { const item = {...(g || {}), ...o, id:g ? g.id : '', ord:g ? g.ord : (t.groups.length + 1), ses:String(o.ses || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a.some(Boolean)).map(([d, tm, w, n]) => ({d:d || '', t:tm || '', w:w || '', n:n || ''}))};
+      return commit('tlSaveGroup', {item}, 'הקבוצה עודכנה'); },
+    g ? () => commit('tlDelGroup', {id:g.id}, 'הקבוצה נמחקה') : null);
+}
+function tlAnn(id) {
+  const t = tlData(), a = t.ann.find(x => x.id === id) || {};
+  modal(a.id ? 'עריכת הודעה' : 'הודעה או פלייר לתלמוד תורה', `<form class="form" id="taf">
+    <label>כותרת<input name="title" maxlength="80" value="${esc(a.title || '')}"></label>
+    <label>תוכן ההודעה<textarea name="text" maxlength="600">${esc(a.text || '')}</textarea></label>
+    <label>פלייר (תמונה, לא חובה)<input type="file" name="img" accept="image/*"></label>${a.img ? `<img src="${tlImg(a.img)}" alt="" style="max-height:120px;border-radius:10px;justify-self:start"><label class="chk"><input type="checkbox" name="rm"> הסרת הפלייר</label>` : ''}
+    <label>קישור (לא חובה)<input name="link" type="url" dir="ltr" placeholder="https://" value="${esc(a.link || '')}"></label>
+    <label>להציג עד תאריך (לא חובה)<input name="until" type="date" value="${esc(a.until || '')}"></label>
+    ${a.id ? '<label class="chk"><input type="checkbox" name="nt"> לשלוח שוב התראה למנויים</label>' : '<p class="hint" style="margin:0">מי שנרשם להודעות התלמוד יקבל התראה.</p>'}
+    <div class="mfoot">${a.id ? '<button type="button" class="btn ghost" id="tad" style="color:var(--acc)">מחיקה</button>' : '<span></span>'}<div class="r"><button type="button" class="btn" data-a="close">ביטול</button><button class="btn pri">פרסום</button></div></div></form>`, el => {
+    const f = el.querySelector('#taf');
+    f.onsubmit = async e => {
+      e.preventDefault(); const btn = f.querySelector('.btn.pri'); btn.disabled = true; btn.textContent = 'שומר…';
+      try {
+        let img = f.rm && f.rm.checked ? '' : (a.img || '');
+        const file = f.img.files[0];
+        if (file) {
+          if (file.size > 15e6) throw new Error('התמונה גדולה מדי (עד 15MB)');
+          btn.textContent = 'מעלה את הפלייר…';
+          const init = await api('uploadInit', {name:'פלייר ' + key(today()) + ' ' + file.name, mime:file.type || 'image/jpeg', size:file.size, origin:location.origin});
+          img = await new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('PUT', init.url); x.setRequestHeader('Content-Type', file.type || 'image/jpeg'); x.onload = () => { try { const j = JSON.parse(x.responseText); j.id ? res(j.id) : rej(new Error('העלאה נכשלה')); } catch { rej(new Error('העלאה נכשלה')); } }; x.onerror = () => rej(new Error('העלאה נכשלה')); x.send(file); });
+          await api('uploadDone', {fileId:img});
+        }
+        await api('tlSaveAnn', {item:{id:a.id || '', title:f.title.value, text:f.text.value, link:f.link.value, until:f.until.value, img}, notify:!!(f.nt && f.nt.checked)});
+        toast('ההודעה פורסמה'); closeModal(); await sync(true);
+      } catch (er) { toast(er.message); btn.disabled = false; btn.textContent = 'פרסום'; }
+    };
+    const d = el.querySelector('#tad'); if (d) d.onclick = async () => { if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = 'ללחוץ שוב לאישור'; return; } closeModal(); await commit('tlDelAnn', {id:a.id}, 'ההודעה נמחקה'); };
+  });
+}
+function tlNotify() {
+  const t = tlData(), s = tlSubs();
+  modal('התראות מהתלמוד', `<form class="form" id="tnf"><p class="hint" style="margin:0">בחרו על מה לקבל התראה לטלפון. כל שינוי בקבוצה (שעה, מקום, ביטול שיעור) יגיע אליכם מיד.</p>
+    <label class="chk"><input type="checkbox" name="ann" ${s.ann ? 'checked' : ''}> הודעות כלליות ופליירים של התלמוד</label>
+    ${['boys', 'girls'].map(k => `<fieldset class="tlfs"><legend>${TLG[k]}</legend>${t.groups.filter(g => g.g === k).sort((a, b) => (a.ord || 0) - (b.ord || 0)).map(g => `<label class="chk"><input type="checkbox" name="g" value="${esc(g.id)}" ${s.groups.includes(g.id) ? 'checked' : ''}> ${esc(g.age)}${g.subj ? ' · ' + esc(g.subj) : ''}</label>`).join('')}</fieldset>`).join('')}
+    <div class="mfoot"><span></span><div class="r"><button type="button" class="btn" data-a="close">ביטול</button><button class="btn pri">שמירה</button></div></div></form>`, el => {
+    const f = el.querySelector('#tnf');
+    f.onsubmit = async e => {
+      e.preventDefault(); const btn = f.querySelector('.btn.pri'); btn.disabled = true;
+      const old = tlSubs(); ls.set('am-tl', {groups:[...f.querySelectorAll('[name=g]:checked')].map(x => x.value), ann:f.ann.checked});
+      try { await tlPushSave(); toast('ההעדפות נשמרו'); closeModal(); render(); }
+      catch (er) { ls.set('am-tl', old); toast(er.message); btn.disabled = false; }
+    };
+  });
+}
+Object.assign(A, {
+  tlSex: b => { st.tg = b.dataset.v; render(); },
+  tlEdit: b => tlEdit(b.dataset.id),
+  tlAnn: b => tlAnn(b.dataset.id),
+  tlNotify: () => tlNotify(),
+  tlFlyer: b => { const a = tlData().ann.find(x => x.id === b.dataset.id); if (a) modal(a.title || 'פלייר', `<img src="${tlImg(a.img)}" alt="" style="width:100%;border-radius:12px">${a.text ? `<p>${esc(a.text)}</p>` : ''}<p><a class="btn sm" href="https://drive.google.com/uc?export=download&id=${encodeURIComponent(a.img)}" target="_blank" rel="noopener">${I.dl}הורדה</a></p>`); },
+  tlFollow: async b => {
+    const id = b.dataset.id, s = tlSubs(), on = s.groups.includes(id);
+    ls.set('am-tl', {...s, groups:on ? s.groups.filter(x => x !== id) : [...s.groups, id]});
+    try { await tlPushSave(); toast(on ? 'לא תקבלו עוד התראות על הקבוצה' : 'תקבלו התראה על כל שינוי בקבוצה'); render(); }
+    catch (er) { ls.set('am-tl', s); toast(er.message); }
+  },
+  tlInfo: () => { const t = S.talmud || {}, c = t.contact || {};
+    formModal('כותרת ואיש קשר', [{k:'title', l:'כותרת'}, {k:'lbl', l:'כיתוב ליד איש הקשר'}, {k:'n', l:'שם איש הקשר'}, {k:'p', l:'טלפון', t:'tel'}], {title:t.title || '', lbl:c.lbl || '', n:c.n || '', p:c.p || ''},
+      o => commit('saveKey', {key:'talmud', value:{...t, title:o.title, contact:{n:o.n, p:o.p, lbl:o.lbl}}})); }
+});
+
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { if (b.tagName === 'BUTTON' || b.dataset.a === 'ovClose') f(b, e); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 document.addEventListener('input', e => {
-  const id = e.target.id; if (!['q', 'aq', 'gq'].includes(id)) return;
+  const id = e.target.id; if (!['q', 'aq', 'gq', 'tq'].includes(id)) return;
   st[id] = e.target.value; const pos = e.target.selectionStart; render(); const el = document.getElementById(id); el.focus(); try { el.setSelectionRange(pos, pos); } catch {}
 });
 document.addEventListener('change', e => {

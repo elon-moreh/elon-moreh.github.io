@@ -15,7 +15,7 @@ const ADMIN_CODE = '0000';   // ← להחליף בקוד אישי לפני שמ
 const ALPHON_CODE = '156';
 
 /* ---------------- מפתחות הנתונים ---------------- */
-const PUBLIC_KEYS = ['settings', 'shuls', 'rtTable', 'lessons', 'gemachim', 'yad', 'emergency', 'mikvaot', 'minyanim'];
+const PUBLIC_KEYS = ['settings', 'shuls', 'rtTable', 'lessons', 'gemachim', 'yad', 'emergency', 'mikvaot', 'minyanim', 'talmud'];
 const PRIVATE_KEYS = ['people', 'users', 'secret'];
 
 /* ---------------- הקמה ראשונית ---------------- */
@@ -295,6 +295,11 @@ function handle_(r) {
     case 'mnCancel': return mnCancel_(r, u);
     case 'mnWatch': return mnWatch_(r);
     case 'pushSub': return pushSub_(r);
+    case 'tlSaveGroup': return tlSaveGroup_(r, u);
+    case 'tlDelGroup': return tlDelGroup_(r, u);
+    case 'tlSaveAnn': return tlSaveAnn_(r, u);
+    case 'tlDelAnn': return tlDelAnn_(r, u);
+    case 'tlSub': return tlSub_(r);
     default: throw new Error('פעולה לא מוכרת');
   }
   bump_();
@@ -403,10 +408,12 @@ function mnCreate_(r) {
   if (at < now - 15 * 60e3 || at > now + 3 * 864e5) throw new Error('אפשר לארגן מניין להיום או למחר');
   const who = mnPerson_(r);
   const cache = CacheService.getScriptCache(), dk = 'mnc|' + hash_(r.sec).slice(0, 20), hk = 'mnh|' + Math.floor(now / 3600e3);
-  if (cache.get(dk)) throw new Error('אפשר לארגן מניין חדש פעם בעשר דקות');
-  if (+(cache.get(hk) || 0) >= 8) throw new Error('הרבה מניינים נפתחו בשעה האחרונה. נסו שוב מאוחר יותר');
-  cache.put(dk, '1', 600); cache.put(hk, String(+(cache.get(hk) || 0) + 1), 3700);
-  const list = mnLoad_(); if (list.length >= 30) throw new Error('יש כרגע יותר מדי מניינים פתוחים');
+  if (cache.get(dk)) throw new Error('אפשר לארגן מניין חדש פעם בחצי שעה');
+  if (+(cache.get(hk) || 0) >= 4) throw new Error('כבר נפתחו כמה מניינים בשעה האחרונה. אפשר להצטרף לאחד מהם');
+  const sec0 = mnSec_(), myH = hash_(r.sec);
+  if (mnLoad_().some(x => sec0[x.id] === myH)) throw new Error('כבר ארגנת מניין שעדיין פעיל');
+  cache.put(dk, '1', 1800); cache.put(hk, String(+(cache.get(hk) || 0) + 1), 3700);
+  const list = mnLoad_(); if (list.filter(x => mnAt_(x) > now - 30 * 60e3).length >= 6) throw new Error('יש כרגע הרבה מניינים פתוחים. אפשר להצטרף לאחד מהם');
   if (list.some(m => m.t === it.t && m.date === it.date && m.time === it.time && m.place === place)) throw new Error('מניין כזה כבר קיים – אפשר להצטרף אליו');
   const id = Utilities.getUuid().slice(0, 8), pid = Utilities.getUuid().slice(0, 8);
   const m = {id: id, t: it.t, date: it.date, time: it.time, place: place, note: clean_(it.note, 80), ppl: [{id: pid, n: who.n, c: who.c}], created: now};
@@ -481,7 +488,7 @@ function pushAll_(msg, except) {
 }
 function pushWatchers_(id, msg) { const p = read_('push') || {}; sendPush_((p.watch || {})[id] || [], msg); }
 function sendPush_(tokens, msg) {
-  const pid = PropertiesService.getScriptProperties().getProperty('FCM_PROJECT');
+  const pid = PropertiesService.getScriptProperties().getProperty('FCM_PROJECT') || 'elon-moreh';
   if (!pid || !tokens.length) return;
   const auth = 'Bearer ' + ScriptApp.getOAuthToken();
   const reqs = tokens.map(tok => ({
@@ -500,4 +507,61 @@ function sendPush_(tokens, msg) {
     bad.forEach(t => { delete (p.tokens || {})[t]; Object.keys(p.watch || {}).forEach(k => p.watch[k] = p.watch[k].filter(x => x !== t)); });
     write_('push', p);
   }
+}
+
+/* ---------------- תלמוד תורה ---------------- */
+const TL_F = {age: 'גיל', subj: 'נושא', teacher: 'מלמד/ת', place: 'מקום', days: 'ימים', time: 'שעה', price: 'מחיר', notes: 'פרטים'};
+function tlLoad_() { const t = read_('talmud') || {}; t.groups = t.groups || []; t.ann = t.ann || []; return t; }
+function tlGroupName_(g) { return (g.g === 'girls' ? 'בנות' : 'בנים') + ' · ' + (g.age || '') + (g.subj ? ' · ' + g.subj : ''); }
+function tlClean_(g) {
+  const o = {id: clean_(g.id, 20) || Utilities.getUuid().slice(0, 8), g: g.g === 'girls' ? 'girls' : 'boys'};
+  Object.keys(TL_F).forEach(k => o[k] = clean_(g[k], k === 'notes' ? 400 : 80));
+  o.msg = clean_(g.msg, 300);
+  o.ses = (Array.isArray(g.ses) ? g.ses : []).slice(0, 12).map(s => ({d: clean_(s.d, 20), t: clean_(s.t, 10), w: clean_(s.w, 40), n: clean_(s.n, 40)}));
+  o.ord = +g.ord || 0;
+  return o;
+}
+function tlSaveGroup_(r, u) {
+  need_(u, 'talmud');
+  const t = tlLoad_(), g = tlClean_(r.item || {}), i = t.groups.findIndex(x => x.id === g.id), old = i >= 0 ? t.groups[i] : null;
+  if (!g.age && !g.subj) throw new Error('נא למלא גיל או נושא');
+  if (old) t.groups[i] = g; else t.groups.push(g);
+  write_('talmud', t); bump_();
+  if (old) {
+    const ch = [];
+    if (g.msg && g.msg !== old.msg) ch.push(g.msg);
+    ['time', 'days', 'place', 'teacher', 'subj'].forEach(k => { if ((g[k] || '') !== (old[k] || '')) ch.push(TL_F[k] + ': ' + (g[k] || '—')); });
+    if (JSON.stringify(g.ses) !== JSON.stringify(old.ses)) ch.push('עודכנו מועדי המפגשים');
+    if (ch.length) pushTopic_('g:' + g.id, {title: 'תלמוד תורה – ' + tlGroupName_(g), body: ch.join(' · ').slice(0, 220), tag: 'tl-' + g.id, url: './#talmud'});
+  }
+  return {ok: true, id: g.id, ver: ver_()};
+}
+function tlDelGroup_(r, u) { need_(u, 'talmud'); const t = tlLoad_(); t.groups = t.groups.filter(x => x.id !== r.id); write_('talmud', t); bump_(); return {ok: true, ver: ver_()}; }
+function tlSaveAnn_(r, u) {
+  need_(u);
+  const t = tlLoad_(), a = r.item || {}, id = clean_(a.id, 20) || Utilities.getUuid().slice(0, 8);
+  const it = {id: id, title: clean_(a.title, 80), text: clean_(a.text, 600), img: clean_(a.img, 60), link: /^https:\/\//.test(a.link || '') ? String(a.link).slice(0, 300) : '', date: Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd'), until: /^\d{4}-\d{2}-\d{2}$/.test(a.until || '') ? a.until : ''};
+  if (!it.title && !it.text && !it.img) throw new Error('ההודעה ריקה');
+  const i = t.ann.findIndex(x => x.id === id), isNew = i < 0;
+  if (isNew) t.ann.unshift(it); else t.ann[i] = it;
+  t.ann = t.ann.slice(0, 20);
+  write_('talmud', t); bump_();
+  if (isNew || r.notify) pushTopic_('ann', {title: 'תלמוד תורה – ' + (it.title || 'הודעה חדשה'), body: (it.text || 'פלייר חדש באפליקציה').slice(0, 200), tag: 'tla-' + id, url: './#talmud'});
+  return {ok: true, ver: ver_()};
+}
+function tlDelAnn_(r, u) { need_(u); const t = tlLoad_(); t.ann = t.ann.filter(x => x.id !== r.id); write_('talmud', t); bump_(); return {ok: true, ver: ver_()}; }
+function tlSub_(r) {
+  if (!okTok_(r.tok)) throw new Error('בקשה לא תקינה');
+  const p = read_('push') || {tokens: {}, watch: {}}; p.tokens = p.tokens || {};
+  const cur = p.tokens[r.tok] || {all: false, t: Date.now()};
+  if (!p.tokens[r.tok] && Object.keys(p.tokens).length >= 3000) throw new Error('יותר מדי מנויים');
+  cur.tl = (Array.isArray(r.groups) ? r.groups : []).map(x => clean_(x, 20)).filter(Boolean).slice(0, 40);
+  cur.ta = !!r.ann; cur.t = Date.now();
+  p.tokens[r.tok] = cur; write_('push', p);
+  return {ok: true};
+}
+function pushTopic_(topic, msg) {
+  const p = read_('push') || {}, tk = p.tokens || {};
+  const list = Object.keys(tk).filter(k => topic === 'ann' ? tk[k].ta : (tk[k].tl || []).indexOf(topic.slice(2)) >= 0);
+  sendPush_(list, msg);
 }
