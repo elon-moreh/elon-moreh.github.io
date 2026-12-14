@@ -1001,7 +1001,7 @@ function render() {
     `<p class="sync">${online ? '' : '<span class="off">אין חיבור לאינטרנט – מוצג המידע האחרון שנשמר. </span>'}${lastSync ? 'עודכן ' + (key(new Date(lastSync)) === key(today()) ? 'היום ב-' : new Date(lastSync).toLocaleDateString('he-IL') + ' ') + hm(new Date(lastSync)) : 'טוען נתונים…'}</p>`;
 }
 const ALLV = ['today', 'luach', 'midrash', 'talmud', 'gemach', ...(YAD_ON ? ['yad-sarah'] : []), 'alphon', 'mikvaot'];
-function route() { const h = location.hash.slice(1); st.view = ALLV.includes(h) ? h : 'today'; if (st.view === 'alphon') loadPeople(); if (st.view === 'today' || st.view === 'luach') {} render(); window.scrollTo(0, 0); }
+function route() { const h = location.hash.slice(1); if (h === 'minyan') { history.replaceState(null, '', '#today'); st.view = 'today'; render(); setTimeout(mnList, 50); return; } st.view = ALLV.includes(h) ? h : 'today'; if (st.view === 'alphon') loadPeople(); if (st.view === 'today' || st.view === 'luach') {} render(); window.scrollTo(0, 0); }
 
 /* ---------- חלונות ---------- */
 function modal(title, html, onMount) {
