@@ -259,7 +259,7 @@ function handle_(r) {
 
     /* העלאת קבצים לדרייב – הדפדפן מעלה ישירות לכתובת שמתקבלת כאן */
     case 'uploadInit': {
-      need_(u, 'lessons');
+      need_(u, 'lessons', 'tlAdmin');
       const folder = PropertiesService.getScriptProperties().getProperty('FOLDER_ID');
       const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', {
         method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
@@ -300,6 +300,7 @@ function handle_(r) {
     case 'tlSaveAnn': return tlSaveAnn_(r, u);
     case 'tlDelAnn': return tlDelAnn_(r, u);
     case 'tlSub': return tlSub_(r);
+    case 'tlSaveInfo': return tlSaveInfo_(r, u);
     default: throw new Error('פעולה לא מוכרת');
   }
   bump_();
@@ -522,7 +523,7 @@ function tlClean_(g) {
   return o;
 }
 function tlSaveGroup_(r, u) {
-  need_(u, 'talmud');
+  need_(u, 'talmud', 'tlAdmin');
   const t = tlLoad_(), g = tlClean_(r.item || {}), i = t.groups.findIndex(x => x.id === g.id), old = i >= 0 ? t.groups[i] : null;
   if (!g.age && !g.subj) throw new Error('נא למלא גיל או נושא');
   if (old) t.groups[i] = g; else t.groups.push(g);
@@ -536,9 +537,9 @@ function tlSaveGroup_(r, u) {
   }
   return {ok: true, id: g.id, ver: ver_()};
 }
-function tlDelGroup_(r, u) { need_(u, 'talmud'); const t = tlLoad_(); t.groups = t.groups.filter(x => x.id !== r.id); write_('talmud', t); bump_(); return {ok: true, ver: ver_()}; }
+function tlDelGroup_(r, u) { need_(u, 'talmud', 'tlAdmin'); const t = tlLoad_(); t.groups = t.groups.filter(x => x.id !== r.id); write_('talmud', t); bump_(); return {ok: true, ver: ver_()}; }
 function tlSaveAnn_(r, u) {
-  need_(u);
+  need_(u, 'tlAdmin');
   const t = tlLoad_(), a = r.item || {}, id = clean_(a.id, 20) || Utilities.getUuid().slice(0, 8);
   const it = {id: id, title: clean_(a.title, 80), text: clean_(a.text, 600), img: clean_(a.img, 60), link: /^https:\/\//.test(a.link || '') ? String(a.link).slice(0, 300) : '', date: Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd'), until: /^\d{4}-\d{2}-\d{2}$/.test(a.until || '') ? a.until : ''};
   if (!it.title && !it.text && !it.img) throw new Error('ההודעה ריקה');
@@ -549,7 +550,7 @@ function tlSaveAnn_(r, u) {
   if (isNew || r.notify) pushTopic_('ann', {title: 'תלמוד תורה – ' + (it.title || 'הודעה חדשה'), body: (it.text || 'פלייר חדש באפליקציה').slice(0, 200), tag: 'tla-' + id, url: './#talmud'});
   return {ok: true, ver: ver_()};
 }
-function tlDelAnn_(r, u) { need_(u); const t = tlLoad_(); t.ann = t.ann.filter(x => x.id !== r.id); write_('talmud', t); bump_(); return {ok: true, ver: ver_()}; }
+function tlDelAnn_(r, u) { need_(u, 'tlAdmin'); const t = tlLoad_(); t.ann = t.ann.filter(x => x.id !== r.id); write_('talmud', t); bump_(); return {ok: true, ver: ver_()}; }
 function tlSub_(r) {
   if (!okTok_(r.tok)) throw new Error('בקשה לא תקינה');
   const p = read_('push') || {tokens: {}, watch: {}}; p.tokens = p.tokens || {};
@@ -564,4 +565,13 @@ function pushTopic_(topic, msg) {
   const p = read_('push') || {}, tk = p.tokens || {};
   const list = Object.keys(tk).filter(k => topic === 'ann' ? tk[k].ta : (tk[k].tl || []).indexOf(topic.slice(2)) >= 0);
   sendPush_(list, msg);
+}
+
+function tlSaveInfo_(r, u) {
+  need_(u, 'tlAdmin');
+  const t = tlLoad_(), c = r.contact || {};
+  t.title = clean_(r.title, 80) || t.title;
+  t.contact = {n: clean_(c.n, 40), p: clean_(c.p, 20), lbl: clean_(c.lbl, 60)};
+  write_('talmud', t); bump_();
+  return {ok: true, ver: ver_()};
 }

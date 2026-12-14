@@ -602,9 +602,9 @@ async function commit(action, body, msg) {
 }
 const settingsObj = () => ({candle:S.candle, ann:S.ann, cats:S.cats});
 /* ---------- הרשאות ---------- */
-const ROLES = {admin:'מנהל', gabbai:'גבאי', lessons:'מעלה שיעורים', talmud:'מלמד/ת בתלמוד תורה', konen:'כונן יד שרה'};
+const ROLES = {admin:'מנהל', gabbai:'גבאי', lessons:'מעלה שיעורים', talmud:'מלמד/ת בתלמוד תורה', tlAdmin:'מנהל/ת התלמוד', konen:'כונן יד שרה'};
 let role = ls.get('am-role');
-const can = what => !!role && (role.type === 'admin' || (what.startsWith('shul:') ? role.type === 'gabbai' && (role.shul === '*' || role.shul === what.slice(5)) : role.type === what));
+const can = what => !!role && (role.type === 'admin' || (what.startsWith('shul:') ? role.type === 'gabbai' && (role.shul === '*' || role.shul === what.slice(5)) : role.type === what || (what === 'talmud' && role.type === 'tlAdmin')));
 
 /* ---------- מצב תצוגה ---------- */
 // יד שרה מוסתרת כרגע (YAD_ON). הנתונים נשמרים בשרת – כדי להחזיר משנים ל-true
@@ -1492,14 +1492,14 @@ function renderTalmud() {
   const c = t.contact;
   return `<div class="sec-h"><div><h2>${esc(t.title)}</h2><p>שיעורים לילדים ולנוער אחר הצהריים – בנים ובנות</p></div>
     <div class="r">${pushOk() ? `<button class="btn" data-a="tlNotify">${I.bell}התראות</button>` : ''}${can('talmud') ? `<button class="btn pri" data-a="tlEdit" data-id="">${I.plus}קבוצה</button>` : ''}</div></div>
-  ${ann.length || can('admin') ? `<section class="tlann">${ann.map(a => `<article class="tla">${a.img ? `<button class="tlimg" data-a="tlFlyer" data-id="${esc(a.id)}"><img src="${tlImg(a.img)}" alt="${esc(a.title || 'פלייר')}" loading="lazy"></button>` : ''}<div class="tlat">${a.title ? `<b>${esc(a.title)}</b>` : ''}${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">לפרטים ›</a>` : ''}</div>${can('admin') ? `<button class="ic" data-a="tlAnn" data-id="${esc(a.id)}" aria-label="עריכה">${I.edit}</button>` : ''}</article>`).join('')}
-    ${can('admin') ? `<button class="btn tladd" data-a="tlAnn" data-id="">${I.plus}הודעה או פלייר</button>` : ''}</section>` : ''}
+  ${ann.length || can('tlAdmin') ? `<section class="tlann">${ann.map(a => `<article class="tla">${a.img ? `<button class="tlimg" data-a="tlFlyer" data-id="${esc(a.id)}"><img src="${tlImg(a.img)}" alt="${esc(a.title || 'פלייר')}" loading="lazy"></button>` : ''}<div class="tlat">${a.title ? `<b>${esc(a.title)}</b>` : ''}${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">לפרטים ›</a>` : ''}</div>${can('tlAdmin') ? `<button class="ic" data-a="tlAnn" data-id="${esc(a.id)}" aria-label="עריכה">${I.edit}</button>` : ''}</article>`).join('')}
+    ${can('tlAdmin') ? `<button class="btn tladd" data-a="tlAnn" data-id="">${I.plus}הודעה או פלייר</button>` : ''}</section>` : ''}
   <div class="card tools tltools"><div class="seg" role="group">${[['', 'הכול'], ['boys', 'בנים'], ['girls', 'בנות']].map(([v, n]) => `<button data-a="tlSex" data-v="${v}" aria-pressed="${sex === v}">${n}</button>`).join('')}</div>
     <label class="search">${I.search}<input id="tq" type="search" placeholder="חיפוש: כיתה, נושא, מלמד, מקום" value="${esc(q)}"></label></div>
   ${sec('boys')}${sec('girls')}
   ${!list.length ? '<div class="empty">לא נמצאו קבוצות</div>' : ''}
   ${c && c.p ? `<div class="card tlc"><div><span class="note">${esc(c.lbl || 'לפרטים והרשמה')}</span><b>${esc(c.n)}</b></div><span class="acts3"><a class="ic call" href="tel:${telD(c.p)}" aria-label="חיוג">${I.phone}</a><a class="ic wa" href="${waL(c.p)}" target="_blank" rel="noopener" aria-label="וואטסאפ">${I.wa}</a></span></div>` : ''}
-  ${can('admin') ? '<p style="text-align:center"><button class="btn sm ghost" data-a="tlInfo">עריכת כותרת ואיש קשר</button></p>' : ''}`;
+  ${can('tlAdmin') ? '<p style="text-align:center"><button class="btn sm ghost" data-a="tlInfo">עריכת כותרת ואיש קשר</button></p>' : ''}`;
 }
 async function tlPushSave() {
   const s = tlSubs(), tok = await pushToken();
@@ -1579,7 +1579,7 @@ Object.assign(A, {
   },
   tlInfo: () => { const t = S.talmud || {}, c = t.contact || {};
     formModal('כותרת ואיש קשר', [{k:'title', l:'כותרת'}, {k:'lbl', l:'כיתוב ליד איש הקשר'}, {k:'n', l:'שם איש הקשר'}, {k:'p', l:'טלפון', t:'tel'}], {title:t.title || '', lbl:c.lbl || '', n:c.n || '', p:c.p || ''},
-      o => commit('saveKey', {key:'talmud', value:{...t, title:o.title, contact:{n:o.n, p:o.p, lbl:o.lbl}}})); }
+      o => commit('tlSaveInfo', {title:o.title, contact:{n:o.n, p:o.p, lbl:o.lbl}}, 'נשמר')); }
 });
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { if (b.tagName === 'BUTTON' || b.dataset.a === 'ovClose') f(b, e); } });
