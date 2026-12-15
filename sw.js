@@ -1,5 +1,5 @@
 /* אלון מורה – שמירת האפליקציה לשימוש בלי אינטרנט ועדכון אוטומטי */
-const CACHE = 'alon-moreh-v5';
+const CACHE = 'alon-moreh-v6';
 const PAGE = './index.html';
 const SHELL = [PAGE, './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdn.jsdelivr.net/npm/@hebcal/core@5.8.0/dist/bundle.min.js'];
@@ -51,7 +51,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { const j = e.data ? e.data.json() : {}; d = j.data || j.notification || j; } catch { d = {body: e.data ? e.data.text() : ''}; }
-  const title = d.title || 'אלון מורה';
+  const title = d.title || 'לוח אלון מורה';
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '', icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl', lang: 'he',
     tag: d.tag || undefined, renotify: !!d.tag, data: {url: d.url || './#minyan'}
