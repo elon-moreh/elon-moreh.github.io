@@ -424,6 +424,7 @@ const I = {
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.3" fill="currentColor"/></svg>',
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z"/><path d="M12 6.5V19"/></svg>',
   heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>',
+  shop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5c0 1.4 1.1 2.5 2.7 2.5S9.3 10.9 9.3 9.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.2 2.5 2.6 2.5S20 10.9 20 9.5"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/></svg>',
   kid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 5l9 4.5-9 4.5Z"/><path d="M7 11.5V16c1.4 1.3 3.1 2 5 2s3.6-.7 5-2v-4.5"/><path d="M21 9.5V15"/></svg>',
   med:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
   ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.5 14.2c2.3.2 3.9 1.7 4.4 4.3"/></svg>',
@@ -569,7 +570,7 @@ const PT = {shacharit:'שחרית', mincha:'מנחה', arvit:'ערבית'};
 const toMin = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 /* ---------- נתונים: שרת + שמירה במכשיר ---------- */
 const API = 'https://script.google.com/macros/s/AKfycbzdFfsPHCMG-3MzfKO-uYk3hQgApKJ6V819a5LiwBa6UFN0thPR3JSYnacJsTQWA-mM/exec';
-const EMPTY = {settings:{candle:30, ann:[], cats:[]}, shuls:[], rtTable:[], lessons:[], recs:[], gemachim:[], minyanim:[], talmud:{},
+const EMPTY = {settings:{candle:30, ann:[], cats:[]}, shuls:[], rtTable:[], lessons:[], recs:[], gemachim:[], minyanim:[], talmud:{}, businesses:[],
   yad:{slots:[{n:'בוקר', from:'08:30'}, {n:'אחר הצהריים וערב', from:'14:00'}, {n:'חירום', from:'22:00', em:1}], info:{}, kon:[], shifts:{}}, emergency:[], mikvaot:[]};
 const ls = {get:k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del:k => { try { localStorage.removeItem(k); } catch {} }};
 let S, VER = '0', lastSync = 0, online = true, PRIV = null;
@@ -613,7 +614,7 @@ const can = what => !!role && (role.type === 'admin' || (what.startsWith('shul:'
 /* ---------- מצב תצוגה ---------- */
 // יד שרה מוסתרת כרגע (YAD_ON). הנתונים נשמרים בשרת – כדי להחזיר משנים ל-true
 const YAD_ON = false;
-const VIEWS = [['today','היום',I.cal], ['gemach','גמ״חים',I.heart], ['midrash','שיעורים',I.book,'mid'], ['talmud','תלמוד',I.kid], ...(YAD_ON ? [['yad-sarah','יד שרה',I.med]] : []), ['alphon','אלפון',I.ppl], ['mikvaot','מקוואות',I.drop]];
+const VIEWS = [['today','היום',I.cal], ['gemach','גמ״חים',I.heart], ['biz','עסקים',I.shop], ['midrash','שיעורים',I.book,'mid'], ['talmud','תלמוד',I.kid], ...(YAD_ON ? [['yad-sarah','יד שרה',I.med]] : []), ['alphon','אלפון',I.ppl], ['mikvaot','מקוואות',I.drop]];
 let alOpen = !!ls.get('am-al');
 const st = {sub:'', par:'', mshul:'', view:'today', sel:today(), cal:'month', dtab:'tfilot', pmode:'time', ptype:'', pshul:'', pfrom:'', pto:'', q:'', cat:'', rabbi:'', media:'', sort:'new', aq:'', al:''};
 try { const c = localStorage.getItem('am-cal'); if (c) st.cal = c; } catch {}
@@ -913,7 +914,7 @@ function navHtml(place) {
   return `${n.label ? `<dt>מיקום</dt><dd>${esc(n.label)}</dd>` : ''}</dl><div class="navb">${n.waze ? `<a class="btn sm" href="${url(n.waze)}" target="_blank" rel="noopener">${I_WAZE}ניווט בוויז</a>` : ''}${n.google ? `<a class="btn sm" href="${url(n.google)}" target="_blank" rel="noopener">${I_PIN}גוגל מפות</a>` : ''}</div><dl class="kv">`;
 }
 function infoItem(g, kind) {
-  return `<article class="card item ${kind === 'mik' ? 'mik' : ''}"><header><div>${g.cat ? `<span class="chip">${esc(g.cat)}</span>` : ''}<h3>${kind === 'mik' ? I.drop : ''}${esc(g.name)}</h3></div>${can('admin') ? editBtn(kind === 'mik' ? 'editMik' : 'editGemach', g.id) : ''}</header>
+  return `<article class="card item ${kind === 'mik' ? 'mik' : ''}"><header><div>${g.cat ? `<span class="chip">${esc(g.cat)}</span>` : ''}<h3>${kind === 'mik' ? I.drop : ''}${esc(g.name)}</h3></div>${can('admin') ? editBtn(kind === 'mik' ? 'editMik' : kind === 'b' ? 'editBiz' : 'editGemach', g.id) : ''}</header>
     ${g.desc ? `<p>${esc(g.desc)}</p>` : ''}
     <dl class="kv">${g.terms ? `<dt>כרוך ב…</dt><dd>${esc(g.terms)}</dd>` : ''}${g.hours ? `<dt>שעות</dt><dd>${esc(g.hours)}</dd>` : ''}${navHtml(g.place)}</dl>
     ${(g.contacts || []).map(c => contact(c.n, c.p)).join('')}
@@ -928,6 +929,16 @@ function renderGemach() {
   <div class="card tools"><label class="search">${I.search}<input id="gq" type="search" placeholder="מה צריך? למשל: דלק, עריסה, הלוואה…" value="${esc(st.gq || '')}" aria-label="חיפוש גמ״ח"></label>
   <div class="cats" role="group" aria-label="קטגוריות"><button data-a="gcat" data-c="" aria-pressed="${!st.gcat}">הכול</button>${cats.map(c => `<button data-a="gcat" data-c="${esc(c)}" aria-pressed="${st.gcat === c}">${esc(c)}</button>`).join('')}</div></div>
   ${groups.map(([c, l]) => `<h3 class="ghead">${esc(c)} <span>${l.length}</span></h3><div class="list">${l.map(g => infoItem(g, 'g')).join('')}</div>`).join('') || '<div class="empty card">לא נמצא גמ״ח מתאים</div>'}`;
+}
+function renderBiz() {
+  const B = S.businesses || [], cats = [...new Set(B.map(g => g.cat || 'שונות'))];
+  const q = (st.bq || '').trim();
+  const list = B.filter(g => (!st.bcat || (g.cat || 'שונות') === st.bcat) && (!q || [g.name, g.cat, g.desc, g.place, ...(g.contacts || []).map(c => c.n + ' ' + c.p)].join(' ').includes(q)));
+  const groups = cats.map(c => [c, list.filter(g => (g.cat || 'שונות') === c)]).filter(([, l]) => l.length);
+  return `<div class="sec-h"><div><h2>עסקים ונותני שירות</h2><p>${B.length} עסקים של תושבי הישוב</p></div>${can('admin') ? `<button class="btn pri" data-a="editBiz" data-id="">${I.plus}עסק חדש</button>` : ''}</div>
+  <div class="card tools"><label class="search">${I.search}<input id="bq" type="search" placeholder="מה מחפשים? למשל: חשמלאי, עוגות, גינון…" value="${esc(st.bq || '')}" aria-label="חיפוש עסק"></label>
+  <div class="cats" role="group" aria-label="תחומים"><button data-a="bcat" data-c="" aria-pressed="${!st.bcat}">הכול</button>${cats.map(c => `<button data-a="bcat" data-c="${esc(c)}" aria-pressed="${st.bcat === c}">${esc(c)}</button>`).join('')}</div></div>
+  ${groups.map(([c, l]) => `<h3 class="ghead">${esc(c)} <span>${l.length}</span></h3><div class="list">${l.map(g => infoItem(g, 'b')).join('')}</div>`).join('') || '<div class="empty card">לא נמצא עסק מתאים</div>'}`;
 }
 const MT = {men:'מקוואות גברים', women:'מקוואות נשים'};
 const mType = m => m.type || (m.id === 'women' ? 'women' : 'men');
@@ -998,10 +1009,10 @@ function renderAlphon() {
 function render() {
   renderTop(); try { mnFab(); } catch {}
   const m = $('#main');
-  m.innerHTML = ({today:renderToday, luach:renderLuach, midrash:renderMidrash, gemach:renderGemach, talmud:renderTalmud, 'yad-sarah':renderYad, alphon:renderAlphon, mikvaot:renderMikvaot}[st.view])() +
+  m.innerHTML = ({today:renderToday, luach:renderLuach, midrash:renderMidrash, gemach:renderGemach, biz:renderBiz, talmud:renderTalmud, 'yad-sarah':renderYad, alphon:renderAlphon, mikvaot:renderMikvaot}[st.view])() +
     `<p class="sync">${online ? '' : '<span class="off">אין חיבור לאינטרנט – מוצג המידע האחרון שנשמר. </span>'}${lastSync ? 'עודכן ' + (key(new Date(lastSync)) === key(today()) ? 'היום ב-' : new Date(lastSync).toLocaleDateString('he-IL') + ' ') + hm(new Date(lastSync)) : 'טוען נתונים…'}</p>`;
 }
-const ALLV = ['today', 'luach', 'midrash', 'talmud', 'gemach', ...(YAD_ON ? ['yad-sarah'] : []), 'alphon', 'mikvaot'];
+const ALLV = ['today', 'luach', 'midrash', 'talmud', 'gemach', 'biz', ...(YAD_ON ? ['yad-sarah'] : []), 'alphon', 'mikvaot'];
 function route() { const h = location.hash.slice(1); if (h === 'minyan') { history.replaceState(null, '', '#today'); st.view = 'today'; render(); setTimeout(mnList, 50); return; } st.view = ALLV.includes(h) ? h : 'today'; if (st.view === 'alphon') loadPeople(); if (st.view === 'today' || st.view === 'luach') {} render(); window.scrollTo(0, 0); }
 
 /* ---------- חלונות ---------- */
@@ -1280,6 +1291,11 @@ const A = {
   pclear: () => { st.ptype = st.pshul = st.pfrom = st.pto = ''; render(); },
   cat: b => { st.cat = b.dataset.c; st.sub = ''; render(); },
   gcat: b => { st.gcat = b.dataset.c; render(); },
+  bcat: b => { st.bcat = b.dataset.c; render(); },
+  editBiz: b => { const B = S.businesses || (S.businesses = []), g = B.find(x => x.id === b.dataset.id);
+    formModal(g ? 'עריכת עסק' : 'עסק חדש', [{k:'name', l:'שם העסק', r:1}, {k:'cat', l:'תחום', h:'למשל: מזון, בנייה, חינוך. תחום חדש נוצר אוטומטית'}, {k:'desc', l:'תיאור', t:'textarea'}, {k:'hours', l:'שעות פעילות'}, {k:'place', l:'מיקום', h:'אפשר לכתוב כתובת, להדביק קישור מגוגל מפות או מוויז'}, {k:'pay', l:'קישור לאתר / הזמנה', t:'url'}, {k:'contacts', l:'בעל העסק וטלפון', t:'contacts'}],
+      g || {}, async o => { o.place = await expandPlace(o.place); const cg = g && B.find(x => x.id === g.id); if (cg) Object.assign(cg, o); else B.push({id:g ? g.id : uid(), ...o}); return commit('saveKey', {key:'businesses', value:B}); },
+      g && (() => { S.businesses = B.filter(x => x.id !== g.id); return commit('saveKey', {key:'businesses', value:S.businesses}, 'נמחק'); })); },
   al: b => { st.al = b.dataset.l; st.alim = 60; render(); },
   login: loginModal,
   close: closeModal,
@@ -1593,7 +1609,7 @@ Object.assign(A, {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { if (b.tagName === 'BUTTON' || b.dataset.a === 'ovClose') f(b, e); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 document.addEventListener('input', e => {
-  const id = e.target.id; if (!['q', 'aq', 'gq', 'tq'].includes(id)) return;
+  const id = e.target.id; if (!['q', 'aq', 'gq', 'tq', 'bq'].includes(id)) return;
   st[id] = e.target.value; const pos = e.target.selectionStart; render(); const el = document.getElementById(id); el.focus(); try { el.setSelectionRange(pos, pos); } catch {}
 });
 document.addEventListener('change', e => {

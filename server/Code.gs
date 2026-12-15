@@ -15,7 +15,7 @@ const ADMIN_CODE = '0000';   // ← להחליף בקוד אישי לפני שמ
 const ALPHON_CODE = '156';
 
 /* ---------------- מפתחות הנתונים ---------------- */
-const PUBLIC_KEYS = ['settings', 'shuls', 'rtTable', 'lessons', 'gemachim', 'yad', 'emergency', 'mikvaot', 'minyanim', 'talmud'];
+const PUBLIC_KEYS = ['settings', 'shuls', 'rtTable', 'lessons', 'gemachim', 'yad', 'emergency', 'mikvaot', 'minyanim', 'talmud', 'businesses'];
 const PRIVATE_KEYS = ['people', 'users', 'secret'];
 
 /* ---------------- הקמה ראשונית ---------------- */
